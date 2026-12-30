@@ -210,6 +210,10 @@ tbody tr:hover td{background:#f6faff}
 .slotperson button{width:24px;height:24px}
 .ca-box{border-radius:16px;box-shadow:var(--shadow-sm)}
 .msg{border-radius:14px;padding:12px 14px;font-weight:600}
+.deadline{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:#fdf6dd;border:1.5px solid #e8c766;color:#6b5200;border-radius:14px;padding:11px 14px;margin:10px 0;font-weight:700}
+.deadline b{font-size:17px}
+.deadline.locked{background:#fde8e5;border-color:#e8a49c;color:var(--bad)}
+button:disabled,select:disabled,input:disabled{opacity:.45;cursor:not-allowed}
 .modal .box{border-radius:20px;box-shadow:0 24px 60px rgba(7,42,92,.35)}
 .person{border-radius:14px;padding:12px}
 .gate{background:radial-gradient(900px 480px at 90% -10%,rgba(242,201,76,.35),transparent 55%),radial-gradient(700px 500px at -10% 110%,rgba(18,96,184,.55),transparent 60%),linear-gradient(145deg,#06244f 0%,#0a3f83 58%,#1260b8 100%);padding:34px 18px}
@@ -444,6 +448,7 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
   <section class="tab" id="tab-phancong">
     <div class="card">
       <h2 id="assignTitle">Bước 3 · Xếp CBCT vào phòng thi · dự trữ · điều hành</h2>
+      <div class="deadline" id="ktDeadline"></div>
       <p class="hint" id="assignHint">Danh sách chọn người chỉ gồm người đã đề xuất trong slot của ca.</p>
       <div class="row" style="margin-bottom:10px"><div class="narrow"><button class="btn gold" id="btnAutoRoom">Xếp phòng tự động từ danh sách slot</button></div></div>
       <div class="row">
@@ -466,6 +471,7 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
   <section class="tab" id="tab-slotkhoa">
     <div class="card">
       <h2 id="slotKhoaTitle">Bước 2 · Phân CBCT vào slot theo ca</h2>
+      <div class="deadline" id="skDeadline"></div>
       <div class="row" style="margin-bottom:10px">
         <div class="narrow"><button class="btn gold" id="btnSlotAuto">Phân tự động vào slot còn thiếu</button></div>
         <div><label>Lọc theo ngày</label><select id="skDate"><option value="">Tất cả ngày</option></select></div>
@@ -494,6 +500,7 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
     </div>
     <div class="card">
       <h2>Nhờ coi hộ: chọn buổi, tạo link gửi</h2>
+      <div class="deadline" id="coverDeadline"></div>
       <div class="row">
         <div class="wide"><label>Người được nhờ (kể cả khác đơn vị)</label>
           <input id="coverTo" list="rolePersonList" placeholder="Gõ họ tên để chọn…"></div>
@@ -515,6 +522,7 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
   <section class="tab" id="tab-hoandoi">
     <div class="card">
       <h2>Tạo yêu cầu hoán đổi / nhờ coi thi</h2>
+      <div class="deadline" id="swapDeadline"></div>
       <div class="row">
         <div><label>Loại yêu cầu</label><select id="swType">
           <option value="nho">Nhờ coi hộ (người khác coi thay)</option>
@@ -597,6 +605,10 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
         <div class="narrow"><button class="btn" id="btnPrint">Xem trước / in toàn đợt</button></div>
         <div class="narrow"><button class="btn ghost" id="btnExportTrack">Xuất Excel toàn bộ đợt</button></div>
         <div class="narrow"><button class="btn ghost" id="btnExportSummary">Xuất Excel tổng hợp đợt</button></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="wide"><label>Chọn khoa / đơn vị</label><select id="expUnit"></select></div>
+        <div class="narrow"><button class="btn gold" id="btnExportUnit">Xuất phân công CBCT của Khoa</button></div>
       </div>
       <div class="msg" id="msgTongHop"></div>
     </div>
@@ -719,6 +731,29 @@ function uid(){return "x"+Math.random().toString(36).slice(2,9)}
 function fmtDate(iso){if(!iso)return"";const[y,m,d]=iso.split("-");const wd=["CN","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"][new Date(iso+"T00:00:00").getDay()];return wd+", "+d+"/"+m+"/"+y}
 function dots(){return [...new Set(state.exams.map(e=>e.dot))]}
 function curExams(){return state.exams.filter(e=>e.dot===state.dot).sort((a,b)=>a.date.localeCompare(b.date)||a.ca-b.ca||a.room.localeCompare(b.room))}
+/* ---------- moc han theo ngay thi dau tien ---------- */
+function firstExamDate(){const ex=curExams();return ex.length?ex[0].date:""}
+function shiftDate(iso,days){if(!iso)return"";const d=new Date(iso+"T00:00:00");d.setDate(d.getDate()+days);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function fmtShort(iso){if(!iso)return"—";const[y,m,d]=iso.split("-");return d+"/"+m+"/"+y}
+function todayIso(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function deadlineInfo(daysBefore){const first=firstExamDate(),date=shiftDate(first,-daysBefore);
+  return {first,date,locked:!!date&&todayIso()>date}}
+function renderDeadlines(){
+  const sk=deadlineInfo(7),kt=deadlineInfo(5),cb=deadlineInfo(2);
+  const set=(id,html,locked)=>{const el=$(id);if(!el)return;el.innerHTML=html;el.classList.toggle("locked",!!locked)};
+  set("skDeadline",sk.first?(sk.locked
+    ?"Đã quá hạn phân công <b>"+fmtShort(sk.date)+"</b> · Trường hợp đặc biệt liên hệ Phòng Khảo thí."
+    :"Hạn phân công: <b>"+fmtShort(sk.date)+"</b> (trước ngày thi đầu tiên "+fmtShort(sk.first)+" 7 ngày)"):"",sk.locked);
+  set("ktDeadline",kt.first?"Ngày xếp lịch: <b>"+fmtShort(kt.date)+"</b> (trước ngày thi đầu tiên "+fmtShort(kt.first)+" 5 ngày)":"",false);
+  const cbHtml=cb.first?(cb.locked
+    ?"Đã quá hạn nhờ coi hộ / hoán đổi <b>"+fmtShort(cb.date)+"</b> · Trường hợp đặc biệt chỉ Phòng Khảo thí mới đổi được."
+    :"Hạn nhờ coi hộ / hoán đổi: <b>"+fmtShort(cb.date)+"</b> (trước ngày thi đầu tiên "+fmtShort(cb.first)+" 2 ngày)"):"";
+  set("coverDeadline",cbHtml,cb.locked);set("swapDeadline",cbHtml,cb.locked);
+  $("btnSlotAuto").disabled=sk.locked;
+  $("btnCoverLink").disabled=cb.locked;
+  $("btnSwap").disabled=cb.locked&&state.role.type!=="khaothi";
+}
 function sessions(){const s=new Map();curExams().forEach(e=>s.set(e.date+"|"+e.ca,{date:e.date,ca:e.ca}));return [...s.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.ca-b.ca)}
 function seats(){
   const out=[];
@@ -1241,6 +1276,7 @@ function conflict(pid,seat,ignoreSeatId){
 }
 function decideSwap(id,approve){
   const w=state.swaps.find(x=>x.id===id);if(!w||w.status!=="Chờ đồng ý")return;
+  if(approve&&deadlineInfo(2).locked){msg("msgSwap","Đã quá hạn hoán đổi "+fmtShort(deadlineInfo(2).date)+". Trường hợp đặc biệt chỉ Phòng Khảo thí mới đổi được.","err");return}
   if(!(state.role.type==="canhan"&&state.role.personId===w.toPerson))return; // hai ben dong y la thay ngay, Khao thi khong duyet
   const fromP=byId[w.fromPerson],toP=byId[w.toPerson];
   const actor=state.role.type==="canhan"&&state.role.personId===w.toPerson
@@ -1326,10 +1362,12 @@ function renderStaff(){
 function fillUnitSelects(){
   const opts='<option value="">Tất cả đơn vị</option>'+Object.keys(UNITS).map(u=>'<option value="'+u+'">'+esc(UNITS[u])+'</option>').join("");
   ["fUnit","cbUnit","pkUnit"].forEach(id=>{const v=$(id).value;$(id).innerHTML=opts;$(id).value=v});
+  {const v=$("expUnit").value;$("expUnit").innerHTML=Object.keys(UNITS).filter(u=>u!=="BGH").map(u=>'<option value="'+u+'">'+esc(UNITS[u])+'</option>').join("");
+   if([...$("expUnit").options].some(o=>o.value===v))$("expUnit").value=v}
   $("roleUnit").innerHTML=Object.keys(UNITS).filter(u=>u!=="BGH").map(u=>'<option value="'+u+'">'+esc(UNITS[u])+'</option>').join("");
   $("rolePersonList").innerHTML=pool().map(pp=>'<option value="'+esc(pp.name)+'">'+esc(UNITS[pp.unit])+'</option>').join("");
 }
-function renderAll(){ensureSeatUnits();ensureSlotPersons();renderDot();renderCa();renderStats();renderExams();renderQuota();renderAssign();renderSlotKhoa();renderMy();renderSwaps();renderSummary();renderIncidents();renderStaff();renderLogin();applyRole()}
+function renderAll(){ensureSeatUnits();ensureSlotPersons();renderDot();renderCa();renderStats();renderExams();renderQuota();renderAssign();renderSlotKhoa();renderMy();renderSwaps();renderSummary();renderIncidents();renderStaff();renderLogin();applyRole();renderDeadlines()}
 
 /* ---------- buoc 2: thu ky khoa phan CBCT vao slot theo ca ---------- */
 function personBusyInSession(pid,date,ca,ignoreSeatId){
@@ -1344,6 +1382,7 @@ function shortName(name){
   return parts.slice(0,-1).map(w=>w.charAt(0).toUpperCase()).join(".")+". "+parts[parts.length-1];
 }
 function renderSlotKhoa(){
+  const skLocked=deadlineInfo(7).locked;
   const unit=state.role.type==="donvi"?state.role.unit:"KTCT";
   $("slotKhoaTitle").textContent="Bước 2 · Thư ký "+UNITS[unit]+" phân CBCT vào slot theo ca";
   const dates=[...new Set(curExams().map(e=>e.date))].sort(),cur=$("skDate").value;
@@ -1379,7 +1418,7 @@ function renderSlotKhoa(){
     }
     const chips=list.length?list.map(pid=>{const pp=byId[pid];if(!pp)return"";
       return '<span class="slotperson" title="'+esc(pp.name)+" · "+esc(pp.pos)+'">'+esc(shortName(pp.name))+
-        '<button title="Bỏ '+esc(pp.name)+' khỏi slot ca này" data-slot-remove="'+sess.date+"|"+sess.ca+"|"+pid+'">×</button></span>'}).join("")
+        (skLocked?"":'<button title="Bỏ '+esc(pp.name)+' khỏi slot ca này" data-slot-remove="'+sess.date+"|"+sess.ca+"|"+pid+'">×</button>')+'</span>'}).join("")
       :'<span class="chip warn">Chưa phân người</span>';
     const cands=pool(unit).filter(pp=>!list.includes(pp.id));
     const opts=cands.map(pp=>{
@@ -1391,10 +1430,11 @@ function renderSlotKhoa(){
     return head+"<tr><td><span class='chip gold'>Ca "+sess.ca+"</span></td>"+
       "<td><b>"+quota+" slot</b> "+status+"</td>"+
       "<td>"+chips+"</td>"+
-      '<td><div class="skadd"><select id="skAdd-'+sess.date+"-"+sess.ca+'">'+(opts||'<option value="">(hết người khả dụng)</option>')+'</select>'+
-      '<button class="btn small gold" title="Thêm vào slot" data-slot-add="'+sess.date+"|"+sess.ca+'">+ Thêm</button></div></td></tr>';
+      '<td><div class="skadd"><select id="skAdd-'+sess.date+"-"+sess.ca+'"'+(skLocked?" disabled":"")+'>'+(opts||'<option value="">(hết người khả dụng)</option>')+'</select>'+
+      '<button class="btn small gold" title="Thêm vào slot" data-slot-add="'+sess.date+"|"+sess.ca+'"'+(skLocked?" disabled":"")+'>+ Thêm</button></div></td></tr>';
   }).join(""):'<tr><td colspan="4" class="empty">Khoa chưa được giao slot nào trong đợt này. Phòng Khảo thí phân slot ở bước 1 trước.</td></tr>';
   document.querySelectorAll("[data-slot-add]").forEach(b=>b.onclick=()=>{
+    if(deadlineInfo(7).locked){msg("msgSlotKhoa","Đã quá hạn phân công "+fmtShort(deadlineInfo(7).date)+". Trường hợp đặc biệt liên hệ Phòng Khảo thí.","err");return}
     const [date,ca]=b.dataset.slotAdd.split("|");const sel=$("skAdd-"+date+"-"+ca);
     const pid=sel?sel.value:"";if(!pid)return;
     const k=slotKey(date,+ca,unit);state.slotPersons[k]=state.slotPersons[k]||[];
@@ -1406,6 +1446,7 @@ function renderSlotKhoa(){
     msg("msgSlotKhoa","Đã phân "+byId[pid].name+" vào slot Ca "+ca+" ngày "+fmtDate(date)+". "+(n<q?"Còn thiếu "+(q-n)+" slot ("+n+"/"+q+").":n>q?"Đã thừa "+(n-q)+" slot ("+n+"/"+q+").":"Đã đủ "+n+"/"+q+" slot."),"ok");
   });
   document.querySelectorAll("[data-slot-remove]").forEach(b=>b.onclick=()=>{
+    if(deadlineInfo(7).locked){msg("msgSlotKhoa","Đã quá hạn phân công "+fmtShort(deadlineInfo(7).date)+". Trường hợp đặc biệt liên hệ Phòng Khảo thí.","err");return}
     const [date,ca,pid]=b.dataset.slotRemove.split("|");
     const k=slotKey(date,+ca,unit);
     state.slotPersons[k]=(state.slotPersons[k]||[]).filter(x=>x!==pid);
@@ -1417,6 +1458,7 @@ function renderSlotKhoa(){
   });
 }
 function slotAutoFill(){
+  if(deadlineInfo(7).locked){msg("msgSlotKhoa","Đã quá hạn phân công "+fmtShort(deadlineInfo(7).date)+". Trường hợp đặc biệt liên hệ Phòng Khảo thí.","err");return}
   const unit=state.role.unit;let added=0;
   const load={};Object.values(state.slotPersons).flat().forEach(pid=>load[pid]=(load[pid]||0)+1);
   sessions().forEach(sess=>{
@@ -1485,7 +1527,7 @@ function renderMy(){
     const rec=[state.actual[x.id]&&state.actual[x.id]!=="Chưa ghi nhận"?state.actual[x.id]:"",
       state.discipline[x.id]&&state.discipline[x.id]!=="Không"?state.discipline[x.id]:"",
       state.notes[x.id]||""].filter(Boolean).join(" · ");
-    return "<tr><td>"+(x.pending?"": "<input type='checkbox' data-cover-seat='"+esc(x.id)+"' style='width:22px;height:22px'>")+"</td><td>"+fmtDate(x.date)+"</td><td><span class='chip gold'>Ca "+x.ca+"</span><br><small>"+esc(state.caTimes[x.ca-1])+"</small></td>"+
+    return "<tr><td>"+(x.pending?"": "<input type='checkbox' data-cover-seat='"+esc(x.id)+"' style='width:22px;height:22px'"+(deadlineInfo(2).locked?" disabled":"")+">")+"</td><td>"+fmtDate(x.date)+"</td><td><span class='chip gold'>Ca "+x.ca+"</span><br><small>"+esc(state.caTimes[x.ca-1])+"</small></td>"+
       "<td>"+roomCell(x.subject,x.room)+"</td>"+
       "<td><span class='chip "+(x.kind==="Giám sát"?"gold":x.kind==="Dự trữ"||x.pending?"warn":"")+"'>"+esc(x.label)+"</span></td>"+
       "<td>"+esc(x.pending?"Chờ Phòng Khảo thí xếp phòng":(rec||"—"))+"</td></tr>";
@@ -1616,6 +1658,7 @@ function declineCoverPayload(payload,recipientId){
   save();renderAll();
 }
 function createCoverLink(){
+  if(deadlineInfo(2).locked){msg("msgCover","Đã quá hạn nhờ coi hộ / hoán đổi "+fmtShort(deadlineInfo(2).date)+". Trường hợp đặc biệt chỉ Phòng Khảo thí mới đổi được.","err");return}
   const person=byId[state.role.personId];
   if(!person){msg("msgCover","Chọn họ tên của anh/chị ở đầu trang trước.","err");return}
   const seatIds=[...document.querySelectorAll("[data-cover-seat]:checked")].map(x=>x.dataset.coverSeat);
@@ -1667,6 +1710,8 @@ function showCoverGate(payload){
     '<div><button class="btn gold" id="btnCoverAgree" style="width:100%;font-size:18px;padding:14px">Đồng ý các buổi đã chọn</button></div>'+
     '<div><button class="btn danger" id="btnCoverDecline" style="width:100%;font-size:18px;padding:14px">Từ chối</button></div>'+
     '<div class="narrow"><button class="btn ghost" id="btnCoverClose">Xem sau</button></div></div>'+'</div>';
+  if(deadlineInfo(2).locked){$("btnCoverAgree").disabled=true;
+    msg("msgCoverGate","Đã quá hạn nhờ coi hộ / hoán đổi "+fmtShort(deadlineInfo(2).date)+". Trường hợp đặc biệt chỉ Phòng Khảo thí mới đổi được.","err")}
   const recipientOf=()=>pool().find(pp=>norm(pp.name)===norm($("coverRecipient").value));
   const pickedPayload=()=>Object.assign({},payload,{seats:payload.seats.filter((_,i)=>{
     const cb=document.querySelector('[data-cover-pick="'+i+'"]');return cb&&cb.checked})});
@@ -1684,6 +1729,7 @@ function showCoverGate(payload){
   document.querySelectorAll("[data-cover-pick]").forEach(cb=>cb.onchange=preview);
   preview();
   $("btnCoverAgree").onclick=()=>{
+    if(deadlineInfo(2).locked){msg("msgCoverGate","Đã quá hạn nhờ coi hộ / hoán đổi "+fmtShort(deadlineInfo(2).date)+". Trường hợp đặc biệt chỉ Phòng Khảo thí mới đổi được.","err");return}
     const rec=preview();if(!rec)return;
     const picked=pickedPayload();
     const result=applyCoverPayload(picked,rec.id);
@@ -1924,6 +1970,24 @@ function exportTrack(scope){
   msg("msgTongHop",scope?"Đã xuất Excel danh sách phân công "+fmtDate(scope.date)+" Ca "+scope.ca+" ("+ss.length+" suất)."
     :"Đã xuất Excel toàn bộ đợt “"+state.dot+"” ("+ss.length+" suất, gồm phân công, tổng hợp đơn vị, cá nhân, vắng/trễ/kỷ luật).","ok");
 }
+function exportUnit(){
+  const unit=$("expUnit").value;if(!unit){msg("msgTongHop","Chọn khoa / đơn vị để xuất.","err");return}
+  const ss=seats().filter(x=>{const p=byId[state.assign[x.id]];return p&&p.unit===unit});
+  if(!ss.length){msg("msgTongHop",UNITS[unit]+" chưa có CBCT nào được phân công trong đợt này.","err");return}
+  const rows=[["Đợt thi","Ngày","Ca","Khung giờ","Phòng thi","Môn thi","Suất","Người coi thi","Đơn vị","Thực tế","Kỷ luật","Ghi chú"]];
+  ss.forEach(s=>{const p=byId[state.assign[s.id]];
+    rows.push([state.dot,fmtDate(s.date),"Ca "+s.ca,state.caTimes[s.ca-1],s.room,s.subject,s.label,p.name,UNITS[p.unit],
+      state.actual[s.id]||"Chưa ghi nhận",state.discipline[s.id]||"Không",state.notes[s.id]||""])});
+  const per={};ss.forEach(s=>{const p=byId[state.assign[s.id]];per[p.id]=(per[p.id]||0)+1});
+  const sumRows=[["Họ tên","Đơn vị","Số buổi coi thi"],
+    ...Object.entries(per).map(([pid,n])=>[byId[pid].name,UNITS[unit],n])
+      .sort((a,b)=>b[2]-a[2]||a[0].localeCompare(b[0],"vi")),
+    ["Tổng",UNITS[unit],ss.length]];
+  downloadXlsx("phan-cong-cbct-"+unit+".xlsx",[
+    {name:"Phân công CBCT",rows,widths:[34,14,8,14,12,30,14,28,34,14,14,24]},
+    {name:"Tổng hợp cá nhân",rows:sumRows,widths:[28,38,16]}]);
+  msg("msgTongHop","Đã xuất Excel phân công CBCT của "+UNITS[unit]+" ("+ss.length+" suất, "+Object.keys(per).length+" cán bộ).","ok");
+}
 function exportSummary(){
   downloadXlsx("tong-hop-coi-thi-thuc-te.xlsx",summarySheets());
   msg("msgTongHop","Đã xuất Excel tổng hợp coi thi thực tế theo đơn vị và cá nhân.","ok");
@@ -2043,6 +2107,7 @@ $("swType").onchange=()=>{
   $("swDoiRow").style.display=nho?"none":"flex";
 };
 $("btnSwap").onclick=()=>{
+  if(deadlineInfo(2).locked&&state.role.type!=="khaothi"){msg("msgSwap","Đã quá hạn nhờ coi hộ / hoán đổi "+fmtShort(deadlineInfo(2).date)+". Trường hợp đặc biệt chỉ Phòng Khảo thí mới đổi được.","err");return}
   const fromId=$("swFrom").value,seatById={};seats().forEach(s=>seatById[s.id]=s);
   const from=seatById[fromId];
   if(!from||!state.assign[fromId]){msg("msgSwap","Chưa có suất đã phân người để tạo yêu cầu. Hãy phân công ở mục 2–3 trước.","err");return}
@@ -2077,6 +2142,7 @@ $("incSession").onchange=renderIncidents;
 $("btnIncSave").onclick=saveIncident;
 $("btnIncCancel").onclick=()=>{resetIncForm();msg("msgSuKien","Đã hủy sửa.","info")};
 $("btnExportSummary").onclick=exportSummary;
+$("btnExportUnit").onclick=exportUnit;
 $("btnPrint").onclick=()=>openPrintPreview(null);
 $("btnDoPrint").onclick=doPrint;
 $("btnPreviewCsv").onclick=()=>exportTrack(previewScope);
