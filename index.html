@@ -47,11 +47,12 @@ header h1{margin:4px 0 2px;font-size:26px}header .sub{opacity:.9;font-size:14px}
 .matrix tr.dayrow td{background:#eef3fa;font-weight:800;color:var(--navy)}
 .matrix tr.dayrow td:first-child{background:#eef3fa}
 .matrix tr.totalrow td{background:var(--navy);color:#fff;font-weight:800}
-.matrix thead tr.totalrow th{top:103px;background:var(--navy);color:#fff;font-weight:800;z-index:5}
+.matrix .unitcap{display:block;font-size:10px;font-weight:700;color:#5b6b82;line-height:1.25;margin-top:2px;white-space:nowrap}
+.matrix thead tr.totalrow th{top:122px;background:var(--navy);color:#fff;font-weight:800;z-index:5}
 .matrix thead tr.totalrow th:first-child{background:var(--navy);z-index:6;text-align:left}
 .matrix thead tr.totalrow th.tot-ok{background:#14804a;color:#fff}
 .matrix thead tr.totalrow th.tot-bad{background:#7a1f1a;color:#fff}
-@media(max-width:900px){.matrix thead tr.totalrow th{top:96px}}
+@media(max-width:900px){.matrix thead tr.totalrow th{top:114px}.matrix .unitcap{font-size:9px}}
 .sksummary{margin:10px 0}
 .skmetrics{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .skmetrics .stat{padding:8px 12px;border-radius:12px}
@@ -213,6 +214,8 @@ tbody tr:hover td{background:#f6faff}
 .deadline{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:#fdf6dd;border:1.5px solid #e8c766;color:#6b5200;border-radius:14px;padding:11px 14px;margin:10px 0;font-weight:700}
 .deadline b{font-size:17px}
 .deadline.locked{background:#fde8e5;border-color:#e8a49c;color:var(--bad)}
+.capbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#eef4fc;border:1.5px solid #c9d9ee;border-radius:14px;padding:10px 14px;margin:10px 0;font-weight:700;color:var(--navy)}
+.capbar .sp{flex:1}.capselect{min-width:128px;font-weight:700}
 .reqbox{border:1.5px solid #e8c766;background:#fffdf3;border-radius:16px;padding:14px;margin:12px 0}
 .reqbox h3{margin:0 0 8px}
 .reqactions{display:flex;gap:8px;flex-wrap:wrap}
@@ -422,25 +425,14 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
 
   <!-- 2 PHAN BO -->
   <section class="tab" id="tab-phanbo">
-    <div class="card">
-      <h2>Phân bổ suất coi thi</h2>
-      <div class="row">
-        <div><label>Điều hành Khảo thí</label><select id="cfgSup"><option value="1">1 người/ca</option><option value="2">2 người/ca</option></select></div>
-        <div><label>Khảo thí nhận % CBCT</label><input type="number" id="cfgKtPct" min="0" max="100" value="10"></div>
-        <div><label>Dự trữ mỗi ca</label><input type="number" id="cfgReserve" min="0" max="3" value="1"></div>
-        <div><label>Tối đa ca/người/ngày</label><input type="number" id="cfgMaxDay" min="1" max="5" value="2"></div>
-        <div><label>Cách chia suất</label><select id="cfgAllocMode"><option value="headcount">Theo tỷ lệ nhân sự</option><option value="equal">Chia đều các đơn vị</option></select></div>
-      </div>
-      <div class="row" style="margin-top:12px">
-        <div><button class="btn gold" id="btnAllocate" style="width:100%">1 · Phân slot cho các đơn vị theo ca</button></div>
-        <div><button class="btn" id="btnAuto" style="width:100%">Demo nhanh: tự động phân người vào slot + xếp phòng</button></div>
-      </div>
-      <div class="msg" id="msgPhanBo"></div>
-    </div>
     <div class="stats" id="quotaChips" style="margin-bottom:12px"></div>
     <div class="card">
       <h2>Bước 1 · Slot mỗi ca giao cho từng đơn vị</h2>
-      <p class="hint">Tổng đã phân: <b>xanh</b> khớp Cần · <b>đỏ đậm</b> thiếu/thừa. Ô đơn vị: xanh đủ người · vàng một phần · đỏ chưa phân.</p>
+      <div class="row" style="margin-bottom:10px">
+        <div class="narrow"><button class="btn gold" id="btnAllocate">Xếp nhanh theo năng lực coi thi</button></div>
+      </div>
+      <div class="msg" id="msgPhanBo"></div>
+      <p class="hint">Năng lực dưới tên đơn vị: điểm quy đổi / tổng cán bộ (Đầy đủ = 1 · Giảm 50% = 0,5 · Miễn 100% = 0). Tổng đã phân: <b>xanh</b> khớp Cần · <b>đỏ đậm</b> thiếu/thừa. Sửa tay từng ô được.</p>
       <div class="tblwrap matrixwrap"><table class="matrix">
         <thead id="matrixHead"></thead>
         <tbody id="matrixBody"></tbody>
@@ -476,6 +468,7 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
     <div class="card">
       <h2 id="slotKhoaTitle">Bước 2 · Phân CBCT vào slot theo ca</h2>
       <div class="deadline" id="skDeadline"></div>
+      <div class="capbar" id="skCapacity"></div>
       <div class="reqbox" id="skRequests"></div>
       <div class="row" style="margin-bottom:10px">
         <div class="narrow"><button class="btn gold" id="btnSlotAuto">Phân tự động vào slot còn thiếu</button></div>
@@ -659,15 +652,15 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
   <!-- CAN BO -->
   <section class="tab" id="tab-canbo">
     <div class="card">
-      <h2>Danh sách cán bộ Trường Đại học Kinh tế (253 người)</h2>
-      <p class="hint">Bỏ chọn “Tham gia coi thi” để loại khỏi phân công tự động.</p>
+      <h2 id="staffTitle">Danh sách cán bộ Trường Đại học Kinh tế (253 người)</h2>
+      <p class="hint" id="staffHint">Khai báo năng lực coi thi từng cán bộ: Đầy đủ · Giảm 50% · Miễn 100%. Năng lực đơn vị dùng để Phòng Khảo thí xếp nhanh slot.</p>
       <div id="unitChips" style="margin-bottom:10px"></div>
       <div class="row">
         <div><label>Lọc đơn vị</label><select id="cbUnit"><option value="">Tất cả đơn vị</option></select></div>
         <div class="wide"><label>Tìm họ tên</label><input id="cbText" placeholder="Gõ họ tên…"></div>
       </div>
       <div class="tblwrap" style="margin-top:12px"><table>
-        <thead><tr><th>Họ tên</th><th>Đơn vị</th><th>Chức vụ</th><th>Học vị</th><th>Tham gia coi thi</th></tr></thead>
+        <thead><tr><th>Họ tên</th><th>Đơn vị</th><th>Chức vụ</th><th>Học vị</th><th>Năng lực coi thi</th><th>Tham gia coi thi</th></tr></thead>
         <tbody id="staffBody"></tbody>
       </table></div>
     </div>
@@ -730,14 +723,14 @@ if(!state || state.seed !== SEED_ID){
     seed:SEED_ID,
     dot:INITIAL_EXAMS.length?INITIAL_EXAMS[0].dot:"",
     exams:JSON.parse(JSON.stringify(INITIAL_EXAMS)),
-    assign:{}, seatUnit:{}, actual:{}, notes:{}, discipline:{}, swaps:[], history:[], slotRequests:keep.slotRequests||[], inactive:keep.inactive||{}, role:keep.role||{type:"khaothi",unit:"KTCT",personId:""}, roleChosen:!!keep.roleChosen,
-    cfg:Object.assign({sup:1,ktPct:10,maxDay:2,reserve:1,allocMode:"headcount"},keep.cfg||{}), allocOverride:keep.allocOverride||{},
+    assign:{}, seatUnit:{}, actual:{}, notes:{}, discipline:{}, swaps:[], history:[], slotRequests:keep.slotRequests||[], inactive:keep.inactive||{}, capacity:keep.capacity||{}, role:keep.role||{type:"khaothi",unit:"KTCT",personId:""}, roleChosen:!!keep.roleChosen,
+    cfg:Object.assign({sup:1,maxDay:2,reserve:1},keep.cfg||{}), allocOverride:keep.allocOverride||{},
     caTimes:["Bắt đầu 07:30","Bắt đầu 09:30","Bắt đầu 13:30","Bắt đầu 15:30","Bắt đầu 17:30"]
   };
   freshSeed = true;
 }
 function load(){try{return JSON.parse(localStorage.getItem("coiThiDemoV1"))}catch(e){return null}}
-state.cfg=Object.assign({sup:1,ktPct:10,maxDay:2,reserve:1},state.cfg||{});
+state.cfg=Object.assign({sup:1,maxDay:2,reserve:1},state.cfg||{});state.capacity=state.capacity||{};
 state.notes=state.notes||{};state.discipline=state.discipline||{};state.actual=state.actual||{};
 state.seatUnit=state.seatUnit||{};state.history=state.history||[];state.allocOverride=state.allocOverride||{};state.slotRequests=state.slotRequests||[];
 (state.swaps||[]).forEach(w=>{if(w.status==="Chờ đồng ý")w.status="Chờ đồng ý";if(w.status==="Đã chuyển đổi")w.status="Đã chuyển đổi"});state.role=Object.assign({type:"khaothi",unit:"KTCT",personId:""},state.role||{});state.roleChosen=!!state.roleChosen;
@@ -792,8 +785,19 @@ function seats(){
 function isActive(p){return p.unit!=="BGH" && !state.inactive[p.id]}
 const KHOA_UNITS=["KTCT","KT&PT","QTKD","KT-TC","MAR&TM","HTTTKT"];
 function isTeaching(p){return /Giảng viên|Trưởng khoa|Phó trưởng khoa|Trưởng bộ môn|Phó trưởng bộ môn/.test(p.pos)}
-function pool(unit){return STAFF.filter(p=>isActive(p)&&(!unit||p.unit===unit))}
-function unitHeadcount(){const h={};Object.keys(UNITS).forEach(u=>h[u]=pool(u).length);return h}
+const CAP_LABEL={full:"Đầy đủ",half:"Giảm 50%",exempt:"Miễn 100%"};
+function capLevel(p){const v=state.capacity[p.id];return v==="half"||v==="exempt"?v:"full"}
+function capWeight(p){if(!isActive(p))return 0;const l=capLevel(p);return l==="exempt"?0:l==="half"?0.5:1}
+function isExempt(p){return capLevel(p)==="exempt"}
+function unitCapacity(unit){
+  const people=STAFF.filter(p=>p.unit===unit);
+  const c={total:people.length,points:0,full:0,half:0,exempt:0};
+  people.forEach(p=>{c.points+=capWeight(p);c[capLevel(p)]++});
+  return c;
+}
+function fmtCap(n){return String(Math.round(n*10)/10).replace(".",",")}
+function pool(unit){return STAFF.filter(p=>isActive(p)&&!isExempt(p)&&(!unit||p.unit===unit))}
+function unitHeadcount(){const h={};Object.keys(UNITS).forEach(u=>h[u]=unitCapacity(u).points);return h}
 function seatAllowed(s){
   const r=state.role;
   if(r.type==="khaothi")return true;
@@ -847,7 +851,7 @@ function computeQuota(){
   const ss=seats(), cbct=ss.filter(s=>s.kind==="CBCT").length, sup=ss.filter(s=>s.kind==="Giám sát").length,
         reserve=ss.filter(s=>s.kind==="Dự trữ").length;
   const head=unitHeadcount();
-  const ktCbct=Math.round(cbct*state.cfg.ktPct/100);
+  const ktCbct=distributeCounts(cbct,Object.keys(UNITS).filter(u=>u!=="BGH"))[KT]||0;
   const others=Object.keys(UNITS).filter(u=>u!==KT&&u!=="BGH");
   const quota={};Object.keys(UNITS).forEach(u=>quota[u]={sup:0,cbct:0,reserve:0});
   quota[KT].sup=sup; quota[KT].cbct=ktCbct;
@@ -859,17 +863,17 @@ function computeQuota(){
     for(let i=0;used<amount&&raw.length;i=(i+1)%raw.length){quota[raw[i].u][field]++;used++}
   }
   distribute(cbct-ktCbct,"cbct");
-  distribute(reserve,"reserve");
+  quota[KT].reserve=reserve;
   return {quota,cbct,sup,reserve,total:ss.length};
 }
 
 /* ---------- phan bo suat (Phong Khao thi) + phan nguoi trong don vi ---------- */
-function distributeCounts(amount,units,mode){
+function distributeCounts(amount,units){
   const counts={};units.forEach(u=>counts[u]=0);
   if(amount<=0||!units.length)return counts;
   const head=unitHeadcount();
-  const weights=units.map(u=>mode==="equal"?1:(head[u]||1));
-  const totalW=weights.reduce((a,b)=>a+b,0)||1;
+  const weights=units.map(u=>head[u]||0);
+  let totalW=weights.reduce((a,b)=>a+b,0);if(!totalW){weights.fill(1);totalW=units.length}
   const raw=units.map((u,i)=>({u,v:amount*weights[i]/totalW}));
   let used=0;raw.forEach(r=>{counts[r.u]=Math.floor(r.v);used+=Math.floor(r.v)});
   raw.sort((a,b)=>(b.v-Math.floor(b.v))-(a.v-Math.floor(a.v)));
@@ -880,7 +884,7 @@ function allocateSession(date,ca){
   const ss=seats().filter(x=>x.date===date&&x.ca===ca);
   ss.filter(x=>x.kind!=="CBCT").forEach(x=>state.seatUnit[x.id]=KT); // dieu hanh + du tru: Phong Khao thi phan o buoc 3
   const cbct=ss.filter(x=>x.kind==="CBCT"),reserve=ss.filter(x=>x.kind==="Dự trữ");
-  const ktCount=Math.round(cbct.length*state.cfg.ktPct/100);
+  const ktCount=distributeCounts(cbct.length,Object.keys(UNITS).filter(u=>u!=="BGH"))[KT]||0;
   const others=Object.keys(UNITS).filter(u=>u!==KT&&u!=="BGH");
   const overrides={};
   others.forEach(u=>{const v=state.allocOverride[date+"|"+ca+"|"+u];if(v!==undefined)overrides[u]=v});
@@ -892,9 +896,9 @@ function allocateSession(date,ca){
   }else if(Object.keys(overrides).length){
     const locked=Object.values(overrides).reduce((a,b)=>a+b,0);
     const rest=others.filter(u=>overrides[u]===undefined);
-    counts=Object.assign({},overrides,distributeCounts(Math.max(0,poolSeats.length-locked),rest,"equal"));
+    counts=Object.assign({},overrides,distributeCounts(Math.max(0,poolSeats.length-locked),rest));
   }else{
-    counts=distributeCounts(poolSeats.length,others,state.cfg.allocMode);
+    counts=distributeCounts(poolSeats.length,others);
   }
   cbct.slice(0,ktCount).forEach(x=>state.seatUnit[x.id]=KT);
   // gan tung suat cho don vi, rai deu trong ca
@@ -936,7 +940,7 @@ function assignPersons(){
   ss.filter(seat=>!state.assign[seat.id]).forEach(seat=>{
     const unit=state.seatUnit[seat.id]||KT;
     const cands=pool(unit).filter(pp=>!busy.has(key(pp.id,seat.date,seat.ca))&&((dayLoad[pp.id+"|"+seat.date]||0)<state.cfg.maxDay));
-    cands.sort((a,b)=>((KHOA_UNITS.includes(unit)&&isTeaching(b)?1:0)-(KHOA_UNITS.includes(unit)&&isTeaching(a)?1:0))||(load[a.id]||0)-(load[b.id]||0)||a.name.localeCompare(b.name,"vi"));
+    cands.sort((a,b)=>((KHOA_UNITS.includes(unit)&&isTeaching(b)?1:0)-(KHOA_UNITS.includes(unit)&&isTeaching(a)?1:0))||((load[a.id]||0)/(capWeight(a)||1))-((load[b.id]||0)/(capWeight(b)||1))||a.name.localeCompare(b.name,"vi"));
     const person=cands[0];
     if(person){state.assign[seat.id]=person.id;load[person.id]=(load[person.id]||0)+1;
       dayLoad[person.id+"|"+seat.date]=(dayLoad[person.id+"|"+seat.date]||0)+1;busy.add(key(person.id,seat.date,seat.ca));}
@@ -962,7 +966,7 @@ function allocateOnly(){
     if(person&&person.unit!==state.seatUnit[seat.id]){delete state.assign[seat.id];clearRecord(seat.id);removed++}});
   save();renderAll();
   const filled=ss.filter(seat=>state.assign[seat.id]).length;
-  msg("msgPhanBo","Đã phân slot theo ca. Hiện "+filled+"/"+ss.length+" suất đã xếp người"+(removed?" ("+removed+" phân công cũ không khớp slot đã gỡ)":"")+".","ok");
+  msg("msgPhanBo","Đã xếp nhanh slot theo năng lực coi thi của từng đơn vị. Hiện "+filled+"/"+ss.length+" suất đã xếp người"+(removed?" ("+removed+" phân công cũ không khớp slot đã gỡ)":"")+".","ok");
 }
 
 /* ---------- import ---------- */
@@ -1129,7 +1133,6 @@ function slotReq(date,ca,unit,ss){
   return ss.filter(x=>x.date===date&&x.ca===ca&&state.seatUnit[x.id]===unit).length;
 }
 function renderQuota(){
-  $("cfgSup").value=state.cfg.sup;$("cfgKtPct").value=state.cfg.ktPct;$("cfgMaxDay").value=state.cfg.maxDay;$("cfgReserve").value=state.cfg.reserve;$("cfgAllocMode").value=state.cfg.allocMode||"headcount";
   const ss=seats(),filledTotal=ss.filter(x=>state.assign[x.id]).length;
   $("quotaChips").innerHTML=[
     [curExams().length,"Phòng thi"],[sessions().length,"Ca thi"],[ss.length,"Suất cần người"],
@@ -1161,7 +1164,7 @@ function renderQuota(){
             :Math.min(slotList(d,ca,u).length,req);
           unitTotal[u]+=req;unitFilled[u]+=filled;
           const cls=!req?"cell-zero":filled===req?"cell-ok":filled>0?"cell-part":"cell-none";
-          if(u===KT)return '<td class="'+cls+'" data-kt-cell="'+d+"|"+ca+'" title="Phòng Khảo thí: điều hành + CBCT, đổi bằng cấu hình phía trên">'+(req||"—")+"</td>";
+          if(u===KT)return '<td class="'+cls+'" data-kt-cell="'+d+"|"+ca+'" title="Phòng Khảo thí: điều hành + dự trữ + CBCT theo năng lực">'+(req||"—")+"</td>";
           return '<td class="'+cls+'"><input type="number" min="0" max="99" value="'+req+'" data-alloc="'+d+"|"+ca+"|"+u+
             '" title="'+esc(UNITS[u])+" · "+fmtDate(d)+" Ca "+ca+": giao "+req+" slot, thư ký đã phân "+filled+' người vào slot. Sửa số để tăng/giảm slot của đơn vị này."></td>';
         }).join("")+
@@ -1170,7 +1173,9 @@ function renderQuota(){
   });
   const grandTot=units.reduce((a,u)=>a+unitTotal[u],0);
   $("matrixHead").innerHTML="<tr><th>Ngày · Ca thi</th><th>Phòng</th><th>Cần</th>"+
-    units.map(u=>'<th title="'+esc(UNITS[u])+'">'+esc(short[u]||u)+"</th>").join("")+"<th>Tổng đã phân</th></tr>"+
+    units.map(u=>{const c=unitCapacity(u);
+      return '<th title="'+esc(UNITS[u])+" · Năng lực "+fmtCap(c.points)+"/"+c.total+" (Đầy đủ "+c.full+" · Giảm 50% "+c.half+" · Miễn 100% "+c.exempt+')">'+
+      esc(short[u]||u)+'<span class="unitcap">NL '+fmtCap(c.points)+"/"+c.total+"</span></th>"}).join("")+"<th>Tổng đã phân</th></tr>"+
     '<tr class="totalrow"><th>Tổng đợt</th><th>'+curExams().length+"</th><th>"+ss.length+"</th>"+
     units.map(u=>'<th data-unit-total="'+u+'">'+unitTotal[u]+"</th>").join("")+
     '<th data-grand-total data-need="'+ss.length+'" class="'+(grandTot===ss.length?"tot-ok":"tot-bad")+'">'+grandTot+"/"+ss.length+"</th></tr>";
@@ -1372,15 +1377,28 @@ function renderSummary(){
     :'<tr><td colspan="9" class="empty">Chưa có phân công nào trong đợt này.</td></tr>';
 }
 function renderStaff(){
-  const head={};STAFF.forEach(p=>head[p.unit]=(head[p.unit]||0)+1);
-  $("unitChips").innerHTML=Object.keys(UNITS).map(u=>'<span class="chip">'+esc(UNITS[u])+": "+head[u]+"</span>").join("");
-  const fu=state.role.type==="donvi"?state.role.unit:$("cbUnit").value,ft=norm($("cbText").value);
-  const rows=STAFF.filter(p=>(state.role.type!=="donvi"||p.unit===state.role.unit)&&(!fu||p.unit===fu)&&(!ft||norm(p.name).includes(ft)));
-  $("staffBody").innerHTML=rows.map(p=>"<tr><td><b>"+esc(p.name)+"</b></td><td>"+esc(UNITS[p.unit])+"</td><td>"+esc(p.pos)+"</td><td>"+esc(p.deg)+"</td>"+
-    "<td><input type='checkbox' data-active='"+p.id+"' "+(isActive(p)?"checked":"")+" "+(p.unit==="BGH"?"disabled":"")+" style='width:auto'>"+(p.unit==="BGH"?" <small>(BGH)</small>":"")+"</td></tr>").join("");
+  const isSk=state.role.type==="donvi";
+  $("staffTitle").textContent=isSk?("Cán bộ "+UNITS[state.role.unit]+" — khai báo năng lực coi thi"):"Danh sách cán bộ Trường Đại học Kinh tế (253 người)";
+  $("unitChips").innerHTML=Object.keys(UNITS).filter(u=>u!=="BGH"&&(!isSk||u===state.role.unit)).map(u=>{
+    const c=unitCapacity(u);
+    return '<span class="chip">'+esc(UNITS[u])+" · NL "+fmtCap(c.points)+"/"+c.total+"</span>"}).join("");
+  const fu=isSk?state.role.unit:$("cbUnit").value,ft=norm($("cbText").value);
+  const rows=STAFF.filter(p=>(!isSk||p.unit===state.role.unit)&&(!fu||p.unit===fu)&&(!ft||norm(p.name).includes(ft)));
+  $("staffBody").innerHTML=rows.map(p=>{
+    const lv=capLevel(p),canEdit=isSk&&p.unit===state.role.unit;
+    const sel='<select class="capselect" data-capacity="'+p.id+'" '+(canEdit?"":"disabled")+' aria-label="Năng lực coi thi của '+esc(p.name)+'">'+
+      ["full","half","exempt"].map(v=>'<option value="'+v+'"'+(lv===v?" selected":"")+">"+CAP_LABEL[v]+"</option>").join("")+"</select>";
+    return "<tr><td><b>"+esc(p.name)+"</b></td><td>"+esc(UNITS[p.unit])+"</td><td>"+esc(p.pos)+"</td><td>"+esc(p.deg)+"</td>"+
+    "<td>"+(p.unit==="BGH"?"—":sel)+"</td>"+
+    "<td><input type='checkbox' data-active='"+p.id+"' "+(isActive(p)?"checked":"")+" "+(p.unit==="BGH"?"disabled":"")+" style='width:auto'>"+(p.unit==="BGH"?" <small>(BGH)</small>":"")+"</td></tr>"}).join("");
   document.querySelectorAll("[data-active]").forEach(cb=>cb.onchange=()=>{
     if(cb.checked)delete state.inactive[cb.dataset.active];else state.inactive[cb.dataset.active]=true;
-    save();renderQuota();renderStats();
+    save();renderAll();
+  });
+  document.querySelectorAll("[data-capacity]").forEach(sel=>sel.onchange=()=>{
+    const pid=sel.dataset.capacity;
+    if(sel.value==="full")delete state.capacity[pid];else state.capacity[pid]=sel.value;
+    save();renderAll();
   });
 }
 function fillUnitSelects(){
@@ -1389,7 +1407,7 @@ function fillUnitSelects(){
   {const v=$("expUnit").value;$("expUnit").innerHTML=Object.keys(UNITS).filter(u=>u!=="BGH").map(u=>'<option value="'+u+'">'+esc(UNITS[u])+'</option>').join("");
    if([...$("expUnit").options].some(o=>o.value===v))$("expUnit").value=v}
   $("roleUnit").innerHTML=Object.keys(UNITS).filter(u=>u!=="BGH").map(u=>'<option value="'+u+'">'+esc(UNITS[u])+'</option>').join("");
-  $("rolePersonList").innerHTML=pool().map(pp=>'<option value="'+esc(pp.name)+'">'+esc(UNITS[pp.unit])+'</option>').join("");
+  $("rolePersonList").innerHTML=STAFF.filter(pp=>pp.unit!=="BGH").map(pp=>'<option value="'+esc(pp.name)+'">'+esc(UNITS[pp.unit])+'</option>').join("");
 }
 function renderAll(){ensureSeatUnits();ensureSlotPersons();renderDot();renderCa();renderStats();renderExams();renderQuota();renderAssign();renderSlotKhoa();renderMy();renderRegister();renderSwaps();renderSummary();renderIncidents();renderStaff();renderLogin();applyRole();renderDeadlines()}
 
@@ -1412,7 +1430,8 @@ function renderRegister(){
     const busy=personBusyInSession(person.id,sess.date,sess.ca)||personInOtherSlot(person.id,sess.date,sess.ca,unit);
     const myPend=pendingRequests(sess.date,sess.ca,unit).some(r=>r.personId===person.id);
     let action;
-    if(inSlot)action='<span class="chip ok">Đã vào slot</span>';
+    if(isExempt(person))action='<span class="chip bad">Miễn coi thi 100%</span>';
+    else if(inSlot)action='<span class="chip ok">Đã vào slot</span>';
     else if(myPend)action='<span class="chip warn">Đang chờ duyệt</span>';
     else if(busy)action='<span class="chip">Đã có lịch ca này</span>';
     else if(remain<=0)action='<span class="chip bad">Đã đủ suất</span>';
@@ -1429,6 +1448,7 @@ function renderRegister(){
   }).join(""):'<tr><td colspan="4" class="empty">Chưa có đăng ký nào.</td></tr>';
   document.querySelectorAll("[data-reg-add]").forEach(b=>b.onclick=()=>{
     if(deadlineInfo(7).locked){msg("msgRegister","Đã quá hạn đăng ký suất "+fmtShort(deadlineInfo(7).date)+". Trường hợp đặc biệt liên hệ Phòng Khảo thí.","err");return}
+    if(isExempt(person)){msg("msgRegister","Anh/chị thuộc diện miễn coi thi 100%, không đăng ký suất được.","err");return}
     const [date,ca]=b.dataset.regAdd.split("|");
     if(slotList(date,+ca,unit).includes(person.id)){msg("msgRegister","Anh/chị đã vào slot ca này rồi.","err");return}
     if(personBusyInSession(person.id,date,+ca)||personInOtherSlot(person.id,date,+ca,unit)){msg("msgRegister","Anh/chị đã có lịch trong ca này, không đăng ký được.","err");return}
@@ -1465,6 +1485,7 @@ function decideRequest(id,approve){
   const r=state.slotRequests.find(x=>x.id===id&&x.status==="Chờ thư ký duyệt");if(!r)return;
   const pp=byId[r.personId];
   if(approve){
+    if(pp&&isExempt(pp)){msg("msgSlotKhoa",pp.name+" thuộc diện miễn coi thi 100%, không đồng ý vào slot được.","err");return}
     const k=slotKey(r.date,r.ca,r.unit);state.slotPersons[k]=state.slotPersons[k]||[];
     if(state.slotPersons[k].includes(r.personId)){r.status="Đã đồng ý";r.decidedTime=new Date().toISOString();save();renderAll();return}
     if(state.slotPersons[k].length>=slotQuota(r.date,r.ca,r.unit)){
@@ -1500,6 +1521,10 @@ function renderSlotKhoa(){
   const skLocked=deadlineInfo(7).locked;
   const unit=state.role.type==="donvi"?state.role.unit:"KTCT";
   $("slotKhoaTitle").textContent="Bước 2 · Thư ký "+UNITS[unit]+" phân CBCT vào slot theo ca";
+  {const c=unitCapacity(unit);
+   $("skCapacity").innerHTML="<span>Năng lực coi thi của khoa: <b>"+fmtCap(c.points)+"/"+c.total+"</b> · Đầy đủ "+c.full+" · Giảm 50% "+c.half+" · Miễn 100% "+c.exempt+"</span>"+
+     '<span class="sp"></span><button class="btn small gold" id="btnGoCapacity">Khai báo năng lực</button>';
+   const gb=$("btnGoCapacity");if(gb)gb.onclick=()=>showTab("canbo");}
   renderSkRequests(unit,skLocked);
   const dates=[...new Set(curExams().map(e=>e.date))].sort(),cur=$("skDate").value;
   $("skDate").innerHTML='<option value="">Tất cả ngày</option>'+dates.map(d=>'<option value="'+d+'">'+fmtDate(d)+'</option>').join("");
@@ -1587,7 +1612,7 @@ function slotAutoFill(){
       const cands=pool(unit).filter(pp=>!state.slotPersons[k].includes(pp.id)
         &&!personBusyInSession(pp.id,sess.date,sess.ca)&&!personInOtherSlot(pp.id,sess.date,sess.ca,unit)
         &&dayCount(pp.id)<state.cfg.maxDay)
-        .sort((a,b)=>((isTeaching(b)?1:0)-(isTeaching(a)?1:0))||(load[a.id]||0)-(load[b.id]||0)||a.name.localeCompare(b.name,"vi"));
+        .sort((a,b)=>((isTeaching(b)?1:0)-(isTeaching(a)?1:0))||((load[a.id]||0)/(capWeight(a)||1))-((load[b.id]||0)/(capWeight(b)||1))||a.name.localeCompare(b.name,"vi"));
       if(!cands.length)break;
       state.slotPersons[k].push(cands[0].id);load[cands[0].id]=(load[cands[0].id]||0)+1;added++;
     }
@@ -1893,7 +1918,7 @@ function pickerCandidates(s){
   if(s.kind==="Giám sát")ids=pool(KT).map(pp=>pp.id);
   else if(s.kind==="Dự trữ")ids=[...inSlot,...pool().filter(pp=>pp.unit!==KT).map(pp=>pp.id)];
   else ids=[...inSlot]; // chi nguoi thu ky da de xuat trong slot cua ca nay
-  return [...new Set(ids)].map(id=>byId[id]).filter(Boolean);
+  return [...new Set(ids)].map(id=>byId[id]).filter(pp=>pp&&!isExempt(pp));
 }
 function renderPicker(){
   const s=seats().find(x=>x.id===pickSeatId);if(!s)return;
@@ -2196,21 +2221,6 @@ $("btnAddExam").onclick=()=>{
   state.exams.push({id:uid(),dot,date,ca:+$("mCa").value,subject,room,students:+$("mStudents").value||0,need:Math.min(6,Math.max(1,+$("mNeed").value||2)),note:""});
   state.dot=dot;save();renderAll();msg("msgLich","Đã thêm phòng thi "+room+" — "+subject+".","ok");
 };
-["cfgSup","cfgKtPct","cfgMaxDay","cfgReserve","cfgAllocMode"].forEach(id=>$(id).onchange=()=>{
-  state.cfg.sup=Math.max(1,Math.min(2,+$("cfgSup").value||1));
-  state.cfg.ktPct=Math.max(0,Math.min(100,+$("cfgKtPct").value||0));
-  state.cfg.maxDay=Math.max(1,Math.min(5,+$("cfgMaxDay").value||2));
-  state.cfg.reserve=Math.max(0,Math.min(3,+$("cfgReserve").value||0));state.cfg.allocMode=$("cfgAllocMode").value;
-  if(seats().length){
-    allocateSeats();
-    seats().forEach(seat=>{const person=byId[state.assign[seat.id]];
-      if(person&&person.unit!==state.seatUnit[seat.id]){delete state.assign[seat.id];clearRecord(seat.id)}});
-  }
-  save();renderAll();
-  const ss=seats();
-  msg("msgPhanBo","Đã cập nhật: đợt này cần "+ss.length+" suất, đã phân "+ss.filter(x=>state.assign[x.id]).length+" người. Bảng dưới đã nhảy theo cấu hình mới.","ok");
-});
-$("btnAuto").onclick=autoAssign;
 $("btnAllocate").onclick=allocateOnly;
 $("loginKt").onclick=()=>login("khaothi");
 $("loginTk").onclick=()=>login("thuky");
@@ -2229,7 +2239,7 @@ $("btnCopyCover").onclick=async()=>{
 };
 $("roleUnit").onchange=()=>{state.role.unit=$("roleUnit").value;save();renderAll()};
 $("rolePerson").onchange=()=>{
-  const person=pool().find(pp=>norm(pp.name)===norm($("rolePerson").value));
+  const person=STAFF.find(pp=>norm(pp.name)===norm($("rolePerson").value));
   state.role.personId=person?person.id:"";save();renderAll();
 };
 ["fDate","fCa","fUnit"].forEach(id=>$(id).onchange=renderAssign);
@@ -2253,7 +2263,7 @@ $("btnSwap").onclick=()=>{
   const type=$("swType").value,reason=$("swReason").value.trim();
   if(type==="nho"){
     const name=$("swPerson").value.trim();
-    const person=pool().find(p=>norm(p.name)===norm(name));
+    const person=STAFF.find(p=>norm(p.name)===norm(name));
     if(!person){msg("msgSwap","Chưa chọn đúng người được nhờ. Gõ họ tên và chọn trong danh sách gợi ý.","err");return}
     if(person.id===state.assign[fromId]){msg("msgSwap","Người được nhờ trùng với người đang giữ suất.","err");return}
     if(conflict(person.id,from,fromId)){msg("msgSwap",person.name+" đã có suất khác trong cùng ca này.","err");return}
