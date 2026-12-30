@@ -213,6 +213,10 @@ tbody tr:hover td{background:#f6faff}
 .deadline{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:#fdf6dd;border:1.5px solid #e8c766;color:#6b5200;border-radius:14px;padding:11px 14px;margin:10px 0;font-weight:700}
 .deadline b{font-size:17px}
 .deadline.locked{background:#fde8e5;border-color:#e8a49c;color:var(--bad)}
+.reqbox{border:1.5px solid #e8c766;background:#fffdf3;border-radius:16px;padding:14px;margin:12px 0}
+.reqbox h3{margin:0 0 8px}
+.reqactions{display:flex;gap:8px;flex-wrap:wrap}
+.btn.danger-ghost{background:#fff;color:var(--bad);border:1.5px solid #e8a49c;box-shadow:none}
 button:disabled,select:disabled,input:disabled{opacity:.45;cursor:not-allowed}
 .modal .box{border-radius:20px;box-shadow:0 24px 60px rgba(7,42,92,.35)}
 .person{border-radius:14px;padding:12px}
@@ -472,6 +476,7 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
     <div class="card">
       <h2 id="slotKhoaTitle">Bước 2 · Phân CBCT vào slot theo ca</h2>
       <div class="deadline" id="skDeadline"></div>
+      <div class="reqbox" id="skRequests"></div>
       <div class="row" style="margin-bottom:10px">
         <div class="narrow"><button class="btn gold" id="btnSlotAuto">Phân tự động vào slot còn thiếu</button></div>
         <div><label>Lọc theo ngày</label><select id="skDate"><option value="">Tất cả ngày</option></select></div>
@@ -496,6 +501,21 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
       <div class="tblwrap"><table>
         <thead><tr><th>Nhờ</th><th>Ngày</th><th>Ca</th><th>Phòng thi / Môn</th><th>Suất</th><th>Tình trạng · Kỷ luật · Ghi chú</th></tr></thead>
         <tbody id="myBody"></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>Đăng ký suất coi thi</h2>
+      <div class="deadline" id="regDeadline"></div>
+      <p class="hint" id="regHint"></p>
+      <div class="msg" id="msgRegister"></div>
+      <div class="tblwrap"><table>
+        <thead><tr><th>Ngày</th><th>Ca</th><th>Slot khoa được giao</th><th>Đã phân</th><th>Chờ duyệt</th><th>Còn nhận đăng ký</th><th></th></tr></thead>
+        <tbody id="regBody"></tbody>
+      </table></div>
+      <h3>Đăng ký của tôi</h3>
+      <div class="tblwrap"><table>
+        <thead><tr><th>Ngày</th><th>Ca</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody id="myRegBody"></tbody>
       </table></div>
     </div>
     <div class="card">
@@ -709,7 +729,7 @@ if(!state || state.seed !== SEED_ID){
     seed:SEED_ID,
     dot:INITIAL_EXAMS.length?INITIAL_EXAMS[0].dot:"",
     exams:JSON.parse(JSON.stringify(INITIAL_EXAMS)),
-    assign:{}, seatUnit:{}, actual:{}, notes:{}, discipline:{}, swaps:[], history:[], inactive:keep.inactive||{}, role:keep.role||{type:"khaothi",unit:"KTCT",personId:""}, roleChosen:!!keep.roleChosen,
+    assign:{}, seatUnit:{}, actual:{}, notes:{}, discipline:{}, swaps:[], history:[], slotRequests:keep.slotRequests||[], inactive:keep.inactive||{}, role:keep.role||{type:"khaothi",unit:"KTCT",personId:""}, roleChosen:!!keep.roleChosen,
     cfg:Object.assign({sup:1,ktPct:10,maxDay:2,reserve:1,allocMode:"headcount"},keep.cfg||{}), allocOverride:keep.allocOverride||{},
     caTimes:["Bắt đầu 07:30","Bắt đầu 09:30","Bắt đầu 13:30","Bắt đầu 15:30","Bắt đầu 17:30"]
   };
@@ -718,7 +738,7 @@ if(!state || state.seed !== SEED_ID){
 function load(){try{return JSON.parse(localStorage.getItem("coiThiDemoV1"))}catch(e){return null}}
 state.cfg=Object.assign({sup:1,ktPct:10,maxDay:2,reserve:1},state.cfg||{});
 state.notes=state.notes||{};state.discipline=state.discipline||{};state.actual=state.actual||{};
-state.seatUnit=state.seatUnit||{};state.history=state.history||[];state.allocOverride=state.allocOverride||{};
+state.seatUnit=state.seatUnit||{};state.history=state.history||[];state.allocOverride=state.allocOverride||{};state.slotRequests=state.slotRequests||[];
 (state.swaps||[]).forEach(w=>{if(w.status==="Chờ đồng ý")w.status="Chờ đồng ý";if(w.status==="Đã chuyển đổi")w.status="Đã chuyển đổi"});state.role=Object.assign({type:"khaothi",unit:"KTCT",personId:""},state.role||{});state.roleChosen=!!state.roleChosen;
 function save(){localStorage.setItem("coiThiDemoV1",JSON.stringify(state))}
 function clearRecord(id){delete state.actual[id];delete state.notes[id];delete state.discipline[id]}
@@ -750,6 +770,9 @@ function renderDeadlines(){
     ?"Đã quá hạn nhờ coi hộ / hoán đổi <b>"+fmtShort(cb.date)+"</b> · Trường hợp đặc biệt chỉ Phòng Khảo thí mới đổi được."
     :"Hạn nhờ coi hộ / hoán đổi: <b>"+fmtShort(cb.date)+"</b> (trước ngày thi đầu tiên "+fmtShort(cb.first)+" 2 ngày)"):"";
   set("coverDeadline",cbHtml,cb.locked);set("swapDeadline",cbHtml,cb.locked);
+  set("regDeadline",sk.first?(sk.locked
+    ?"Đã quá hạn đăng ký suất <b>"+fmtShort(sk.date)+"</b> · Trường hợp đặc biệt liên hệ Phòng Khảo thí."
+    :"Hạn đăng ký suất: <b>"+fmtShort(sk.date)+"</b> (trước ngày thi đầu tiên "+fmtShort(sk.first)+" 7 ngày) · Thư ký khoa quyết định đồng ý hay không"):"",sk.locked);
   $("btnSlotAuto").disabled=sk.locked;
   $("btnCoverLink").disabled=cb.locked;
   $("btnSwap").disabled=cb.locked&&state.role.type!=="khaothi";
@@ -1367,7 +1390,98 @@ function fillUnitSelects(){
   $("roleUnit").innerHTML=Object.keys(UNITS).filter(u=>u!=="BGH").map(u=>'<option value="'+u+'">'+esc(UNITS[u])+'</option>').join("");
   $("rolePersonList").innerHTML=pool().map(pp=>'<option value="'+esc(pp.name)+'">'+esc(UNITS[pp.unit])+'</option>').join("");
 }
-function renderAll(){ensureSeatUnits();ensureSlotPersons();renderDot();renderCa();renderStats();renderExams();renderQuota();renderAssign();renderSlotKhoa();renderMy();renderSwaps();renderSummary();renderIncidents();renderStaff();renderLogin();applyRole();renderDeadlines()}
+function renderAll(){ensureSeatUnits();ensureSlotPersons();renderDot();renderCa();renderStats();renderExams();renderQuota();renderAssign();renderSlotKhoa();renderMy();renderRegister();renderSwaps();renderSummary();renderIncidents();renderStaff();renderLogin();applyRole();renderDeadlines()}
+
+/* ---------- CBCT dang ky suat -> thu ky khoa duyet ---------- */
+function slotRequests(){return (state.slotRequests||[]).filter(r=>r.dot===state.dot)}
+function pendingRequests(date,ca,unit){return slotRequests().filter(r=>r.date===date&&r.ca===ca&&r.unit===unit&&r.status==="Chờ thư ký duyệt")}
+function regRemaining(date,ca,unit){return slotQuota(date,ca,unit)-slotList(date,ca,unit).length-pendingRequests(date,ca,unit).length}
+function renderRegister(){
+  const person=byId[state.role.personId];
+  const body=$("regBody"),mine=$("myRegBody");if(!body||!mine)return;
+  const locked=deadlineInfo(7).locked;
+  if(!person){body.innerHTML='<tr><td colspan="7" class="empty">Chưa chọn họ tên.</td></tr>';mine.innerHTML='<tr><td colspan="4" class="empty">Chưa có đăng ký.</td></tr>';return}
+  const unit=person.unit;
+  $("regHint").textContent="Suất của "+UNITS[unit]+" do Phòng Khảo thí phân về khoa. Đăng ký xong chờ thư ký khoa đồng ý mới vào slot.";
+  const rows=sessions().filter(sess=>slotQuota(sess.date,sess.ca,unit)>0);
+  body.innerHTML=rows.length?rows.map(sess=>{
+    const quota=slotQuota(sess.date,sess.ca,unit),filled=slotList(sess.date,sess.ca,unit).length,
+      pend=pendingRequests(sess.date,sess.ca,unit).length,remain=quota-filled-pend;
+    const inSlot=slotList(sess.date,sess.ca,unit).includes(person.id);
+    const busy=personBusyInSession(person.id,sess.date,sess.ca)||personInOtherSlot(person.id,sess.date,sess.ca,unit);
+    const myPend=pendingRequests(sess.date,sess.ca,unit).some(r=>r.personId===person.id);
+    let action;
+    if(inSlot)action='<span class="chip ok">Đã vào slot</span>';
+    else if(myPend)action='<span class="chip warn">Đang chờ duyệt</span>';
+    else if(busy)action='<span class="chip">Đã có lịch ca này</span>';
+    else if(remain<=0)action='<span class="chip bad">Đã đủ suất</span>';
+    else action='<button class="btn small gold" data-reg-add="'+sess.date+"|"+sess.ca+'"'+(locked?" disabled":"")+'>Đăng ký</button>';
+    return "<tr><td>"+fmtDate(sess.date)+"</td><td><span class='chip gold'>Ca "+sess.ca+"</span></td><td><b>"+quota+" slot</b></td><td>"+filled+"</td><td>"+pend+"</td><td>"+Math.max(0,remain)+"</td><td>"+action+"</td></tr>";
+  }).join(""):'<tr><td colspan="7" class="empty">Khoa chưa được Phòng Khảo thí phân slot nào trong đợt này.</td></tr>';
+  const my=slotRequests().filter(r=>r.personId===person.id).sort((a,b)=>a.date.localeCompare(b.date)||a.ca-b.ca);
+  mine.innerHTML=my.length?my.map(r=>{
+    const chip=r.status==="Đã đồng ý"?'<span class="chip ok">Đã đồng ý — đã vào slot</span>'
+      :r.status==="Không đồng ý"?'<span class="chip bad">Thư ký không đồng ý</span>'
+      :'<span class="chip warn">Chờ thư ký duyệt</span>';
+    const cancel=r.status==="Chờ thư ký duyệt"&&!locked?'<button class="btn small danger-ghost" data-reg-cancel="'+r.id+'">Hủy đăng ký</button>':"";
+    return "<tr><td>"+fmtDate(r.date)+"</td><td><span class='chip gold'>Ca "+r.ca+"</span></td><td>"+chip+"</td><td>"+cancel+"</td></tr>";
+  }).join(""):'<tr><td colspan="4" class="empty">Chưa có đăng ký nào.</td></tr>';
+  document.querySelectorAll("[data-reg-add]").forEach(b=>b.onclick=()=>{
+    if(deadlineInfo(7).locked){msg("msgRegister","Đã quá hạn đăng ký suất "+fmtShort(deadlineInfo(7).date)+". Trường hợp đặc biệt liên hệ Phòng Khảo thí.","err");return}
+    const [date,ca]=b.dataset.regAdd.split("|");
+    if(slotList(date,+ca,unit).includes(person.id)){msg("msgRegister","Anh/chị đã vào slot ca này rồi.","err");return}
+    if(personBusyInSession(person.id,date,+ca)||personInOtherSlot(person.id,date,+ca,unit)){msg("msgRegister","Anh/chị đã có lịch trong ca này, không đăng ký được.","err");return}
+    if(pendingRequests(date,+ca,unit).some(r=>r.personId===person.id)){msg("msgRegister","Đăng ký ca này đang chờ thư ký duyệt.","err");return}
+    if(regRemaining(date,+ca,unit)<=0){msg("msgRegister","Ca này đã đủ suất của khoa, không nhận thêm đăng ký.","err");return}
+    state.slotRequests.push({id:uid(),dot:state.dot,date,ca:+ca,unit,personId:person.id,status:"Chờ thư ký duyệt",time:new Date().toISOString()});
+    logHistory(person.name+" đăng ký suất Ca "+ca+" ngày "+fmtDate(date)+" ("+UNITS[unit]+"), chờ thư ký khoa duyệt.",{fromPerson:person.id,fromUnit:unit});
+    save();renderAll();
+    msg("msgRegister","Đã gửi đăng ký Ca "+ca+" ngày "+fmtDate(date)+". Thư ký khoa đồng ý thì anh/chị vào slot ca này.","ok");
+  });
+  document.querySelectorAll("[data-reg-cancel]").forEach(b=>b.onclick=()=>{
+    state.slotRequests=state.slotRequests.filter(r=>r.id!==b.dataset.regCancel);
+    save();renderAll();msg("msgRegister","Đã hủy đăng ký.","info");
+  });
+}
+function renderSkRequests(unit,locked){
+  const box=$("skRequests");if(!box)return;
+  const pend=slotRequests().filter(r=>r.unit===unit&&r.status==="Chờ thư ký duyệt")
+    .sort((a,b)=>a.date.localeCompare(b.date)||a.ca-b.ca);
+  box.innerHTML="<h3>Đăng ký suất của CBCT chờ duyệt ("+pend.length+")</h3>"+(pend.length
+    ?'<div class="tblwrap"><table><thead><tr><th>CBCT</th><th>Ngày</th><th>Ca</th><th>Slot khoa</th><th></th></tr></thead><tbody>'+
+      pend.map(r=>{const pp=byId[r.personId];const quota=slotQuota(r.date,r.ca,unit),filled=slotList(r.date,r.ca,unit).length;
+        return "<tr><td><b>"+esc(pp?pp.name:r.personId)+"</b>"+(pp?" · "+esc(pp.pos):"")+"</td><td>"+fmtDate(r.date)+"</td><td><span class='chip gold'>Ca "+r.ca+"</span></td>"+
+        "<td>Đã phân "+filled+"/"+quota+" slot</td>"+
+        '<td><div class="reqactions"><button class="btn small gold" data-reg-approve="'+r.id+'"'+(locked?" disabled":"")+'>Đồng ý</button>'+
+        '<button class="btn small danger-ghost" data-reg-reject="'+r.id+'"'+(locked?" disabled":"")+'>Không đồng ý</button></div></td></tr>'}).join("")+
+      "</tbody></table></div>"
+    :'<div class="empty">Không có đăng ký nào chờ duyệt.</div>');
+  document.querySelectorAll("[data-reg-approve]").forEach(b=>b.onclick=()=>decideRequest(b.dataset.regApprove,true));
+  document.querySelectorAll("[data-reg-reject]").forEach(b=>b.onclick=()=>decideRequest(b.dataset.regReject,false));
+}
+function decideRequest(id,approve){
+  if(deadlineInfo(7).locked){msg("msgSlotKhoa","Đã quá hạn phân công "+fmtShort(deadlineInfo(7).date)+". Trường hợp đặc biệt liên hệ Phòng Khảo thí.","err");return}
+  const r=state.slotRequests.find(x=>x.id===id&&x.status==="Chờ thư ký duyệt");if(!r)return;
+  const pp=byId[r.personId];
+  if(approve){
+    const k=slotKey(r.date,r.ca,r.unit);state.slotPersons[k]=state.slotPersons[k]||[];
+    if(state.slotPersons[k].includes(r.personId)){r.status="Đã đồng ý";r.decidedTime=new Date().toISOString();save();renderAll();return}
+    if(state.slotPersons[k].length>=slotQuota(r.date,r.ca,r.unit)){
+      msg("msgSlotKhoa","Ca "+r.ca+" ngày "+fmtDate(r.date)+" đã đủ "+slotQuota(r.date,r.ca,r.unit)+" slot của khoa, không đồng ý thêm được. Bớt người khỏi slot trước hoặc bấm Không đồng ý.","err");return}
+    if(personBusyInSession(r.personId,r.date,r.ca)||personInOtherSlot(r.personId,r.date,r.ca,r.unit)){
+      msg("msgSlotKhoa",(pp?pp.name:"CBCT")+" đã có lịch trong ca này, không vào slot được.","err");return}
+    state.slotPersons[k].push(r.personId);
+    r.status="Đã đồng ý";r.decidedTime=new Date().toISOString();
+    logHistory("Thư ký "+UNITS[r.unit]+" đồng ý đăng ký của "+(pp?pp.name:r.personId)+": vào slot Ca "+r.ca+" ngày "+fmtDate(r.date)+".",{toPerson:r.personId,toUnit:r.unit});
+    save();renderAll();
+    msg("msgSlotKhoa","Đã đồng ý: "+(pp?pp.name:"")+" vào slot Ca "+r.ca+" ngày "+fmtDate(r.date)+". Phòng Khảo thí thấy để xếp phòng.","ok");
+  }else{
+    r.status="Không đồng ý";r.decidedTime=new Date().toISOString();
+    logHistory("Thư ký "+UNITS[r.unit]+" không đồng ý đăng ký của "+(pp?pp.name:r.personId)+" Ca "+r.ca+" ngày "+fmtDate(r.date)+".",{toPerson:r.personId,toUnit:r.unit});
+    save();renderAll();
+    msg("msgSlotKhoa","Đã từ chối đăng ký của "+(pp?pp.name:"")+" Ca "+r.ca+" ngày "+fmtDate(r.date)+". CBCT thấy trạng thái trong tab của mình.","info");
+  }
+}
 
 /* ---------- buoc 2: thu ky khoa phan CBCT vao slot theo ca ---------- */
 function personBusyInSession(pid,date,ca,ignoreSeatId){
@@ -1385,6 +1499,7 @@ function renderSlotKhoa(){
   const skLocked=deadlineInfo(7).locked;
   const unit=state.role.type==="donvi"?state.role.unit:"KTCT";
   $("slotKhoaTitle").textContent="Bước 2 · Thư ký "+UNITS[unit]+" phân CBCT vào slot theo ca";
+  renderSkRequests(unit,skLocked);
   const dates=[...new Set(curExams().map(e=>e.date))].sort(),cur=$("skDate").value;
   $("skDate").innerHTML='<option value="">Tất cả ngày</option>'+dates.map(d=>'<option value="'+d+'">'+fmtDate(d)+'</option>').join("");
   if(dates.includes(cur))$("skDate").value=cur;
@@ -1441,7 +1556,9 @@ function renderSlotKhoa(){
     if(state.slotPersons[k].includes(pid))return;
     if(personBusyInSession(pid,date,+ca)||personInOtherSlot(pid,date,+ca,unit)){
       msg("msgSlotKhoa",byId[pid].name+" đã có lịch trong ca này, không thêm được.","err");return}
-    state.slotPersons[k].push(pid);save();renderAll();
+    state.slotPersons[k].push(pid);
+    state.slotRequests.forEach(r=>{if(r.dot===state.dot&&r.date===date&&r.ca===+ca&&r.unit===unit&&r.personId===pid&&r.status==="Chờ thư ký duyệt"){r.status="Đã đồng ý";r.decidedTime=new Date().toISOString()}});
+    save();renderAll();
     const n=state.slotPersons[k].length,q=slotQuota(date,+ca,unit);
     msg("msgSlotKhoa","Đã phân "+byId[pid].name+" vào slot Ca "+ca+" ngày "+fmtDate(date)+". "+(n<q?"Còn thiếu "+(q-n)+" slot ("+n+"/"+q+").":n>q?"Đã thừa "+(n-q)+" slot ("+n+"/"+q+").":"Đã đủ "+n+"/"+q+" slot."),"ok");
   });
@@ -2048,6 +2165,7 @@ $("btnClearDot").onclick=()=>{
   state.exams=state.exams.filter(e=>e.dot!==state.dot);
   Object.keys(state.assign).forEach(k=>{if(ids.has(k.split("|")[0])||k.startsWith("sup|"+state.dot+"|")||k.startsWith("res|"+state.dot+"|")){delete state.assign[k];delete state.seatUnit[k];clearRecord(k)}});
   state.swaps=state.swaps.filter(w=>w.dot!==state.dot);
+  state.slotRequests=state.slotRequests.filter(r=>r.dot!==state.dot);
   Object.keys(state.slotPersons).forEach(k=>{if(k.startsWith(state.dot+"|"))delete state.slotPersons[k]});
   state.dot=dots()[0]||"";save();renderAll();
 };
