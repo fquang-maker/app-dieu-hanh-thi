@@ -432,7 +432,7 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
         <div class="narrow"><button class="btn gold" id="btnAllocate">Xếp nhanh theo năng lực coi thi</button></div>
       </div>
       <div class="msg" id="msgPhanBo"></div>
-      <p class="hint">Năng lực dưới tên đơn vị: điểm quy đổi / tổng cán bộ (Đầy đủ = 1 · Giảm 50% = 0,5 · Miễn 100% = 0). Tổng đã phân: <b>xanh</b> khớp Cần · <b>đỏ đậm</b> thiếu/thừa. Sửa tay từng ô được.</p>
+      <p class="hint">Dưới tên đơn vị: số nhân sự có thể coi thi tối đa trong một ca (Đầy đủ và Giảm 50% tính 1 người · Miễn 100% tính 0). Tổng đã phân: <b>xanh</b> khớp Cần · <b>đỏ đậm</b> thiếu/thừa. Sửa tay từng ô được.</p>
       <div class="tblwrap matrixwrap"><table class="matrix">
         <thead id="matrixHead"></thead>
         <tbody id="matrixBody"></tbody>
@@ -791,8 +791,8 @@ function capWeight(p){if(!isActive(p))return 0;const l=capLevel(p);return l==="e
 function isExempt(p){return capLevel(p)==="exempt"}
 function unitCapacity(unit){
   const people=STAFF.filter(p=>p.unit===unit);
-  const c={total:people.length,points:0,full:0,half:0,exempt:0};
-  people.forEach(p=>{c.points+=capWeight(p);c[capLevel(p)]++});
+  const c={total:people.length,points:0,full:0,half:0,exempt:0,maxPerShift:0};
+  people.forEach(p=>{c.points+=capWeight(p);c[capLevel(p)]++;if(isActive(p)&&!isExempt(p))c.maxPerShift++});
   return c;
 }
 function fmtCap(n){return String(Math.round(n*10)/10).replace(".",",")}
@@ -1174,8 +1174,8 @@ function renderQuota(){
   const grandTot=units.reduce((a,u)=>a+unitTotal[u],0);
   $("matrixHead").innerHTML="<tr><th>Ngày · Ca thi</th><th>Phòng</th><th>Cần</th>"+
     units.map(u=>{const c=unitCapacity(u);
-      return '<th title="'+esc(UNITS[u])+" · Năng lực "+fmtCap(c.points)+"/"+c.total+" (Đầy đủ "+c.full+" · Giảm 50% "+c.half+" · Miễn 100% "+c.exempt+')">'+
-      esc(short[u]||u)+'<span class="unitcap">NL '+fmtCap(c.points)+"/"+c.total+"</span></th>"}).join("")+"<th>Tổng đã phân</th></tr>"+
+      return '<th title="'+esc(UNITS[u])+" · Tối đa "+c.maxPerShift+" người/ca · Năng lực quy đổi "+fmtCap(c.points)+"/"+c.total+" (Đầy đủ "+c.full+" · Giảm 50% "+c.half+" · Miễn 100% "+c.exempt+')">'+
+      esc(short[u]||u)+'<span class="unitcap">Tối đa '+c.maxPerShift+"/ca</span></th>"}).join("")+"<th>Tổng đã phân</th></tr>"+
     '<tr class="totalrow"><th>Tổng đợt</th><th>'+curExams().length+"</th><th>"+ss.length+"</th>"+
     units.map(u=>'<th data-unit-total="'+u+'">'+unitTotal[u]+"</th>").join("")+
     '<th data-grand-total data-need="'+ss.length+'" class="'+(grandTot===ss.length?"tot-ok":"tot-bad")+'">'+grandTot+"/"+ss.length+"</th></tr>";
