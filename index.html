@@ -209,6 +209,12 @@ tbody tr:hover td{background:#f6faff}
 .chip{padding:3px 10px;font-weight:700}
 .slotperson{background:#eef4fc;border-color:#c9d9ee;padding:4px 5px 4px 12px}
 .slotperson button{width:24px;height:24px}
+.freename{border:0;background:none;padding:0;font:inherit;font-weight:800;color:var(--navy);cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:#b9cbe4;text-underline-offset:3px}
+.freeday{display:grid;grid-template-columns:104px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:start}
+.freeday:last-child{border-bottom:0}.freeday b{color:var(--navy);white-space:nowrap}
+.freesess{display:flex;flex-wrap:wrap;gap:6px}.freesess .fs{border:1px solid var(--line);border-radius:10px;padding:5px 9px;font-size:13px;background:#f8fafc}
+.freesess .fs.busy{background:#fdf0dd;border-color:#f0d9ae}.freesess .fs.free{background:#e2f4ea;border-color:#bfe6cf}
+@media(max-width:520px){.freeday{grid-template-columns:82px 1fr}}
 .ca-box{border-radius:16px;box-shadow:var(--shadow-sm)}
 .msg{border-radius:14px;padding:12px 14px;font-weight:600}
 .deadline{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:#fdf6dd;border:1.5px solid #e8c766;color:#6b5200;border-radius:14px;padding:11px 14px;margin:10px 0;font-weight:700}
@@ -587,9 +593,14 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
       <div class="msg" id="msgFree"></div>
       <p class="hint" id="freeCount" style="margin-top:10px"></p>
       <div class="tblwrap"><table>
-        <thead><tr><th>Họ tên</th><th>Đơn vị</th><th>Năng lực coi thi</th><th>Buổi đã phân cả đợt</th><th>Tình trạng ca này</th><th></th></tr></thead>
+        <thead><tr><th>Họ tên (bấm xem lịch rỗi/bận cả đợt)</th><th>Đơn vị</th><th>Năng lực coi thi</th><th>Buổi đã phân cả đợt</th><th>Tình trạng ca này</th></tr></thead>
         <tbody id="freeBody"></tbody>
       </table></div>
+    </div>
+    <div class="card" id="freeDetailCard" style="display:none">
+      <h2 id="freeDetailTitle"></h2>
+      <p class="hint" id="freeDetailSum"></p>
+      <div id="freeDetailBody"></div>
     </div>
   </section>
 
@@ -1449,9 +1460,9 @@ function renderFree(){
   $("freeUnit").disabled=isSk;
   if(isSk)$("freeUnit").value=r.unit;
   $("freeHint").textContent=isSk?("CBCT của "+UNITS[r.unit]+" chưa được phân slot / xếp phòng / dự trữ / điều hành trong ca đã chọn.")
-    :r.type==="canhan"?"Tìm cán bộ đang rỗi trong ca để nhờ coi hộ / hoán đổi. Người đã phân trong ca không hiện trong danh sách."
+    :r.type==="canhan"?"Cán bộ đang rỗi trong ca đã chọn. Bấm vào họ tên để xem toàn bộ buổi rỗi/bận của cả đợt thi."
     :"Cán bộ toàn trường chưa được phân slot / xếp phòng / dự trữ / điều hành trong ca đã chọn.";
-  if(!ss.length){$("freeBody").innerHTML='<tr><td colspan="6" class="empty">Chưa có lịch thi.</td></tr>';$("freeCount").textContent="";return}
+  if(!ss.length){$("freeBody").innerHTML='<tr><td colspan="5" class="empty">Chưa có lịch thi.</td></tr>';$("freeCount").textContent="";return}
   const [date,caStr]=sel.value.split("|"),ca=+caStr;
   const busy=busyInSession(date,ca),load=personLoad(),ft=norm($("freeText").value),showExempt=$("freeExempt").checked;
   const pending=new Set((state.slotRequests||[]).filter(x=>x.dot===state.dot&&x.date===date&&x.ca===ca&&x.status==="Chờ thư ký duyệt").map(x=>x.personId));
@@ -1464,15 +1475,36 @@ function renderFree(){
     const lv=capLevel(p);
     const chip=lv==="exempt"?'<span class="chip bad">Miễn 100%</span>':lv==="half"?'<span class="chip warn">Giảm 50%</span>':'<span class="chip ok">Đầy đủ</span>';
     const status=lv==="exempt"?'<span class="chip bad">Miễn coi thi</span>':pending.has(p.id)?'<span class="chip warn">Đang chờ duyệt đăng ký</span>':'<span class="chip ok">Rỗi</span>';
-    const act=(r.type==="canhan"&&lv!=="exempt"&&p.id!==r.personId)?'<button class="btn gold small" data-askfree="'+p.id+'">Nhờ coi hộ</button>':"";
-    return "<tr><td><b>"+esc(p.name)+"</b></td><td>"+esc(UNITS[p.unit])+"</td><td>"+chip+"</td><td>"+(load[p.id]||0)+" buổi</td><td>"+status+"</td><td>"+act+"</td></tr>";
-  }).join(""):'<tr><td colspan="6" class="empty">Không có CBCT rỗi khớp điều kiện lọc trong ca này.</td></tr>';
-  document.querySelectorAll("[data-askfree]").forEach(b=>b.onclick=()=>{
-    const p=byId[b.dataset.askfree];if(!p)return;
-    $("coverTo").value=p.name;const sp=$("swPerson");if(sp)sp.value=p.name;
-    showTab("lichcuatoi");
-    msg("msgCover","Đã chọn người được nhờ: "+p.name+" ("+UNITS[p.unit]+"). Tích buổi cần nhờ ở Lịch của tôi rồi bấm Tạo link nhờ.","ok");
-  });
+    return "<tr><td><button class=\"freename\" data-freeperson=\""+p.id+"\">"+esc(p.name)+"</button></td><td>"+esc(UNITS[p.unit])+"</td><td>"+chip+"</td><td>"+(load[p.id]||0)+" buổi</td><td>"+status+"</td></tr>";
+  }).join(""):'<tr><td colspan="5" class="empty">Không có CBCT rỗi khớp điều kiện lọc trong ca này.</td></tr>';
+  document.querySelectorAll("[data-freeperson]").forEach(b=>b.onclick=()=>{window.__freePerson=b.dataset.freeperson;renderFreeDetail();$("freeDetailCard").scrollIntoView({behavior:"smooth",block:"start"})});
+  renderFreeDetail();
+}
+
+function personSessionStatus(pid,date,ca){
+  const mine=seats().filter(x=>x.date===date&&x.ca===ca&&state.assign[x.id]===pid);
+  if(mine.length)return {busy:true,desc:mine.map(x=>x.kind==="Giám sát"?"Điều hành":x.kind==="Dự trữ"?"Dự trữ":("Phòng "+x.room+" · "+x.subject+" · "+x.label)).join("; ")};
+  if(Object.keys(UNITS).some(u=>slotList(date,ca,u).includes(pid)))return {busy:true,desc:"Đã phân vào slot — chờ xếp phòng"};
+  const pend=(state.slotRequests||[]).some(x=>x.dot===state.dot&&x.date===date&&x.ca===ca&&x.personId===pid&&x.status==="Chờ thư ký duyệt");
+  return {busy:false,desc:pend?"Rỗi (đang chờ duyệt đăng ký suất)":"Rỗi"};
+}
+function renderFreeDetail(){
+  const card=$("freeDetailCard");if(!card)return;
+  const pid=window.__freePerson,p=pid?byId[pid]:null,r=state.role;
+  if(!p||(r.type==="donvi"&&p.unit!==r.unit)){card.style.display="none";return}
+  const ss=sessions();let busyN=0;const byDate={};
+  ss.forEach(x=>{(byDate[x.date]=byDate[x.date]||[]).push(x)});
+  const html=Object.keys(byDate).sort().map(date=>{
+    const items=byDate[date].map(x=>{
+      const st=personSessionStatus(pid,date,x.ca);if(st.busy)busyN++;
+      return '<span class="fs '+(st.busy?"busy":"free")+'"><b>Ca '+x.ca+'</b> · '+(st.busy?"Bận — "+esc(st.desc):esc(st.desc))+"</span>";
+    }).join("");
+    return '<div class="freeday"><b>'+esc(fmtDate(date))+'</b><div class="freesess">'+items+"</div></div>";
+  }).join("");
+  card.style.display="";
+  $("freeDetailTitle").textContent=p.name+" — "+UNITS[p.unit];
+  $("freeDetailSum").innerHTML="Cả đợt "+ss.length+" ca thi: <b>"+busyN+" buổi bận</b> · <b>"+(ss.length-busyN)+" buổi rỗi</b> · Năng lực: "+CAP_LABEL[capLevel(p)];
+  $("freeDetailBody").innerHTML=html;
 }
 function renderAll(){ensureSeatUnits();ensureSlotPersons();renderDot();renderCa();renderStats();renderExams();renderQuota();renderAssign();renderSlotKhoa();renderMy();renderRegister();renderSwaps();renderSummary();renderIncidents();renderStaff();renderFree();renderLogin();applyRole();renderDeadlines()}
 
