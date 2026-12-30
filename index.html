@@ -425,7 +425,6 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
 
   <!-- 2 PHAN BO -->
   <section class="tab" id="tab-phanbo">
-    <div class="stats" id="quotaChips" style="margin-bottom:12px"></div>
     <div class="card">
       <h2>Bước 1 · Slot mỗi ca giao cho từng đơn vị</h2>
       <div class="row" style="margin-bottom:10px">
@@ -1103,8 +1102,7 @@ function renderStats(){
   }else{
     const assigned=ss.filter(x=>state.assign[x.id]).length;
     let inSlot=0;sessions().forEach(sess=>inSlot+=slotPool(sess.date,sess.ca).length);
-    const cbct=ss.filter(x=>x.kind==="CBCT").length;
-    items=[[sessions().length,"Ca thi (đợt đang chọn)"],[curExams().length,"Phòng thi"],[cbct,"Slot CBCT giao đơn vị"],
+    items=[[sessions().length,"Ca thi (đợt đang chọn)"],[curExams().length,"Phòng thi"],[ss.length,"Suất cần người"],
       [inSlot,"Thư ký đã phân vào slot"],[assigned,"Đã xếp phòng/dự trữ/điều hành"],[ss.length-assigned,"Chưa xếp người"]];
   }
   $("stats").innerHTML=items.map(i=>'<div class="stat"><b>'+i[0]+'</b><span>'+i[1]+'</span></div>').join("");
@@ -1133,12 +1131,7 @@ function slotReq(date,ca,unit,ss){
   return ss.filter(x=>x.date===date&&x.ca===ca&&state.seatUnit[x.id]===unit).length;
 }
 function renderQuota(){
-  const ss=seats(),filledTotal=ss.filter(x=>state.assign[x.id]).length;
-  $("quotaChips").innerHTML=[
-    [curExams().length,"Phòng thi"],[sessions().length,"Ca thi"],[ss.length,"Suất cần người"],
-    [filledTotal,"Đã phân người"],[ss.length-filledTotal,"Còn thiếu"],
-    [ss.filter(x=>x.kind==="Giám sát").length,"Điều hành Khảo thí"]
-  ].map(i=>'<div class="stat"><b>'+i[0]+'</b><span>'+i[1]+'</span></div>').join("");
+  const ss=seats();
   const units=Object.keys(UNITS).filter(u=>u!=="BGH");
   const short={KT:"Khảo thí","KT-BĐCLGD":"Khảo thí","ĐT&HTNH":"ĐT&HTNH","KHCN&HTQT":"KHCN&HTQT"};
   const dates=[...new Set(curExams().map(e=>e.date))].sort();
