@@ -380,6 +380,7 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
     <button data-tab="slotkhoa" style="display:none">Phân CBCT vào slot theo ca</button>
     <button data-tab="lichcuatoi" style="display:none">Lịch của tôi</button>
     <button data-tab="hoandoi">4 · Hoán đổi / nhờ coi</button>
+    <button data-tab="tracuuroi">Tra cứu CBCT rỗi</button>
     <button data-tab="sukien">5 · Theo dõi · Kỷ luật</button>
     <button data-tab="tonghop">6 · Tổng hợp &amp; xuất</button>
     <button data-tab="canbo">Cán bộ (253)</button>
@@ -568,6 +569,26 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
       <div class="tblwrap"><table>
         <thead><tr><th>Thời gian</th><th>Nội dung</th></tr></thead>
         <tbody id="historyBody"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- TRA CUU CBCT ROI -->
+  <section class="tab" id="tab-tracuuroi">
+    <div class="card">
+      <h2>Tra cứu CBCT rỗi theo ca thi</h2>
+      <p class="hint" id="freeHint"></p>
+      <div class="row">
+        <div class="wide"><label>Ngày · Ca thi</label><select id="freeSession"></select></div>
+        <div><label>Đơn vị / khoa</label><select id="freeUnit"><option value="">Tất cả đơn vị</option></select></div>
+        <div class="wide"><label>Tìm họ tên</label><input id="freeText" placeholder="Gõ họ tên để dò tìm…"></div>
+        <div class="narrow"><label><input type="checkbox" id="freeExempt" style="width:auto"> Hiện cả người miễn 100%</label></div>
+      </div>
+      <div class="msg" id="msgFree"></div>
+      <p class="hint" id="freeCount" style="margin-top:10px"></p>
+      <div class="tblwrap"><table>
+        <thead><tr><th>Họ tên</th><th>Đơn vị</th><th>Năng lực coi thi</th><th>Buổi đã phân cả đợt</th><th>Tình trạng ca này</th><th></th></tr></thead>
+        <tbody id="freeBody"></tbody>
       </table></div>
     </div>
   </section>
@@ -1396,13 +1417,64 @@ function renderStaff(){
 }
 function fillUnitSelects(){
   const opts='<option value="">Tất cả đơn vị</option>'+Object.keys(UNITS).map(u=>'<option value="'+u+'">'+esc(UNITS[u])+'</option>').join("");
-  ["fUnit","cbUnit","pkUnit"].forEach(id=>{const v=$(id).value;$(id).innerHTML=opts;$(id).value=v});
+  ["fUnit","cbUnit","pkUnit","freeUnit"].forEach(id=>{const v=$(id).value;$(id).innerHTML=opts;$(id).value=v});
   {const v=$("expUnit").value;$("expUnit").innerHTML=Object.keys(UNITS).filter(u=>u!=="BGH").map(u=>'<option value="'+u+'">'+esc(UNITS[u])+'</option>').join("");
    if([...$("expUnit").options].some(o=>o.value===v))$("expUnit").value=v}
   $("roleUnit").innerHTML=Object.keys(UNITS).filter(u=>u!=="BGH").map(u=>'<option value="'+u+'">'+esc(UNITS[u])+'</option>').join("");
   $("rolePersonList").innerHTML=STAFF.filter(pp=>pp.unit!=="BGH").map(pp=>'<option value="'+esc(pp.name)+'">'+esc(UNITS[pp.unit])+'</option>').join("");
 }
-function renderAll(){ensureSeatUnits();ensureSlotPersons();renderDot();renderCa();renderStats();renderExams();renderQuota();renderAssign();renderSlotKhoa();renderMy();renderRegister();renderSwaps();renderSummary();renderIncidents();renderStaff();renderLogin();applyRole();renderDeadlines()}
+
+/* ---------- tra cuu CBCT roi theo ca ---------- */
+function busyInSession(date,ca){
+  const busy=new Set();
+  seats().filter(x=>x.date===date&&x.ca===ca).forEach(x=>{if(state.assign[x.id])busy.add(state.assign[x.id])});
+  Object.keys(UNITS).forEach(u=>slotList(date,ca,u).forEach(pid=>busy.add(pid)));
+  return busy;
+}
+function personLoad(){
+  const per={};
+  const add=(pid,key)=>{per[pid]=per[pid]||new Set();per[pid].add(key)};
+  seats().forEach(x=>{const pid=state.assign[x.id];if(pid)add(pid,x.date+"|"+x.ca)});
+  Object.entries(state.slotPersons).forEach(([k,arr])=>{const parts=k.split("|");if(parts[0]!==state.dot)return;arr.forEach(pid=>add(pid,parts[1]+"|"+parts[2]))});
+  const out={};Object.keys(per).forEach(pid=>out[pid]=per[pid].size);return out;
+}
+function renderFree(){
+  const sel=$("freeSession");if(!sel)return;
+  const ss=sessions(),cur=sel.value;
+  sel.innerHTML=ss.map(x=>'<option value="'+x.date+"|"+x.ca+'">'+esc(fmtDate(x.date))+" · Ca "+x.ca+"</option>").join("");
+  if(ss.some(x=>x.date+"|"+x.ca===cur))sel.value=cur;
+  const r=state.role,isSk=r.type==="donvi";
+  if(window.__freeRole!==r.type){window.__freeRole=r.type;if(!isSk)$("freeUnit").value="";$("freeText").value=""}
+  const fu=isSk?r.unit:$("freeUnit").value;
+  $("freeUnit").disabled=isSk;
+  if(isSk)$("freeUnit").value=r.unit;
+  $("freeHint").textContent=isSk?("CBCT của "+UNITS[r.unit]+" chưa được phân slot / xếp phòng / dự trữ / điều hành trong ca đã chọn.")
+    :r.type==="canhan"?"Tìm cán bộ đang rỗi trong ca để nhờ coi hộ / hoán đổi. Người đã phân trong ca không hiện trong danh sách."
+    :"Cán bộ toàn trường chưa được phân slot / xếp phòng / dự trữ / điều hành trong ca đã chọn.";
+  if(!ss.length){$("freeBody").innerHTML='<tr><td colspan="6" class="empty">Chưa có lịch thi.</td></tr>';$("freeCount").textContent="";return}
+  const [date,caStr]=sel.value.split("|"),ca=+caStr;
+  const busy=busyInSession(date,ca),load=personLoad(),ft=norm($("freeText").value),showExempt=$("freeExempt").checked;
+  const pending=new Set((state.slotRequests||[]).filter(x=>x.dot===state.dot&&x.date===date&&x.ca===ca&&x.status==="Chờ thư ký duyệt").map(x=>x.personId));
+  const rows=STAFF.filter(p=>p.unit!=="BGH"&&isActive(p)&&!busy.has(p.id)
+    &&(!fu||p.unit===fu)&&(!ft||norm(p.name).includes(ft))
+    &&(showExempt||!isExempt(p)))
+    .sort((a,b)=>(isExempt(a)-isExempt(b))||((load[a.id]||0)-(load[b.id]||0))||a.name.localeCompare(b.name,"vi"));
+  $("freeCount").innerHTML="Ca "+ca+" · "+esc(fmtDate(date))+": <b>"+rows.filter(p=>!isExempt(p)).length+" CBCT rỗi khả dụng</b>"+(showExempt?" (kèm "+rows.filter(p=>isExempt(p)).length+" người miễn 100%)":"");
+  $("freeBody").innerHTML=rows.length?rows.map(p=>{
+    const lv=capLevel(p);
+    const chip=lv==="exempt"?'<span class="chip bad">Miễn 100%</span>':lv==="half"?'<span class="chip warn">Giảm 50%</span>':'<span class="chip ok">Đầy đủ</span>';
+    const status=lv==="exempt"?'<span class="chip bad">Miễn coi thi</span>':pending.has(p.id)?'<span class="chip warn">Đang chờ duyệt đăng ký</span>':'<span class="chip ok">Rỗi</span>';
+    const act=(r.type==="canhan"&&lv!=="exempt"&&p.id!==r.personId)?'<button class="btn gold small" data-askfree="'+p.id+'">Nhờ coi hộ</button>':"";
+    return "<tr><td><b>"+esc(p.name)+"</b></td><td>"+esc(UNITS[p.unit])+"</td><td>"+chip+"</td><td>"+(load[p.id]||0)+" buổi</td><td>"+status+"</td><td>"+act+"</td></tr>";
+  }).join(""):'<tr><td colspan="6" class="empty">Không có CBCT rỗi khớp điều kiện lọc trong ca này.</td></tr>';
+  document.querySelectorAll("[data-askfree]").forEach(b=>b.onclick=()=>{
+    const p=byId[b.dataset.askfree];if(!p)return;
+    $("coverTo").value=p.name;const sp=$("swPerson");if(sp)sp.value=p.name;
+    showTab("lichcuatoi");
+    msg("msgCover","Đã chọn người được nhờ: "+p.name+" ("+UNITS[p.unit]+"). Tích buổi cần nhờ ở Lịch của tôi rồi bấm Tạo link nhờ.","ok");
+  });
+}
+function renderAll(){ensureSeatUnits();ensureSlotPersons();renderDot();renderCa();renderStats();renderExams();renderQuota();renderAssign();renderSlotKhoa();renderMy();renderRegister();renderSwaps();renderSummary();renderIncidents();renderStaff();renderFree();renderLogin();applyRole();renderDeadlines()}
 
 /* ---------- CBCT dang ky suat -> thu ky khoa duyet ---------- */
 function slotRequests(){return (state.slotRequests||[]).filter(r=>r.dot===state.dot)}
@@ -1693,15 +1765,15 @@ function applyRole(){
   if(r.type==="donvi")$("roleUnit").value=r.unit;
   if(r.type==="canhan")$("rolePerson").value=byId[r.personId]?byId[r.personId].name:"";
     const labels={
-    khaothi:{lich:"1 · Lịch thi",phanbo:"2 · Phân slot theo ca",phancong:"3 · Xếp phòng · dự trữ · điều hành",hoandoi:"4 · Hoán đổi / nhờ coi",sukien:"5 · Theo dõi · Kỷ luật",tonghop:"6 · Tổng hợp & xuất",canbo:"Cán bộ"},
-    donvi:{slotkhoa:"Phân CBCT vào slot theo ca",canbo:"Cán bộ khoa"},
-    canhan:{lichcuatoi:"Lịch của tôi",hoandoi:"Nhờ / hoán đổi"}
+    khaothi:{lich:"1 · Lịch thi",phanbo:"2 · Phân slot theo ca",phancong:"3 · Xếp phòng · dự trữ · điều hành",hoandoi:"4 · Hoán đổi / nhờ coi",sukien:"5 · Theo dõi · Kỷ luật",tonghop:"6 · Tổng hợp & xuất",canbo:"Cán bộ",tracuuroi:"Tra cứu CBCT rỗi"},
+    donvi:{slotkhoa:"Phân CBCT vào slot theo ca",canbo:"Cán bộ khoa",tracuuroi:"Tra cứu CBCT rỗi"},
+    canhan:{lichcuatoi:"Lịch của tôi",hoandoi:"Nhờ / hoán đổi",tracuuroi:"Tra cứu CBCT rỗi"}
   }[r.type];
   document.querySelectorAll("#tabs button").forEach(b=>{if(labels[b.dataset.tab])b.textContent=labels[b.dataset.tab]});
   const visible={
-    khaothi:["lich","phanbo","phancong","hoandoi","sukien","tonghop","canbo"],
-    donvi:["slotkhoa","canbo"],
-    canhan:["lichcuatoi","hoandoi"]
+    khaothi:["lich","phanbo","phancong","hoandoi","tracuuroi","sukien","tonghop","canbo"],
+    donvi:["slotkhoa","tracuuroi","canbo"],
+    canhan:["lichcuatoi","hoandoi","tracuuroi"]
   }[r.type];
   document.querySelectorAll("#tabs button").forEach(b=>{
     b.style.display=visible.includes(b.dataset.tab)?"":"none";
@@ -2240,6 +2312,7 @@ $("rolePerson").onchange=()=>{
 $("fText").oninput=renderAssign;$("fUnassigned").onchange=renderAssign;$("fIssue").onchange=renderAssign;
 $("sumText").oninput=renderSummary;
 $("cbUnit").onchange=renderStaff;$("cbText").oninput=renderStaff;
+$("freeSession").onchange=renderFree;$("freeUnit").onchange=renderFree;$("freeText").oninput=renderFree;$("freeExempt").onchange=renderFree;
 $("pkUnit").onchange=renderPicker;$("pkText").oninput=renderPicker;
 $("pkClose").onclick=()=>$("picker").classList.remove("show");
 $("pkClear").onclick=()=>{delete state.assign[pickSeatId];clearRecord(pickSeatId);save();$("picker").classList.remove("show");renderAll()};
