@@ -1089,7 +1089,7 @@ function loadSample(){
 function renderStats(){
   const ss=seats(),r=state.role;
   let items;
-  $("stats").style.display=(r.type==="donvi"||r.type==="canhan")?"none":"";
+  $("stats").style.display=(r.type==="donvi"||r.type==="canhan"||window.__curTab==="phanbo")?"none":"";
   if(r.type==="canhan"){$("stats").innerHTML="";return}
   if(r.type==="donvi"){
     const quota=ss.filter(x=>x.kind==="CBCT"&&state.seatUnit[x.id]===r.unit).length;
@@ -1671,8 +1671,10 @@ function renderMy(){
 
 }
 function showTab(name){
+  window.__curTab=name;
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x.dataset.tab===name));
   document.querySelectorAll("section.tab").forEach(x=>x.classList.toggle("on",x.id==="tab-"+name));
+  const st=$("stats");if(st)st.style.display=(name==="phanbo"||state.role.type==="donvi"||state.role.type==="canhan")?"none":"";
 }
 function accountLabel(){
   const r=state.role;
@@ -2179,8 +2181,7 @@ function doPrint(){
 /* ---------- events ---------- */
 $("tabs").addEventListener("click",e=>{
   const b=e.target.closest("button[data-tab]");if(!b)return;
-  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
-  document.querySelectorAll("section.tab").forEach(x=>x.classList.toggle("on",x.id==="tab-"+b.dataset.tab));
+  showTab(b.dataset.tab);
 });
 $("dotSel").onchange=()=>{state.dot=$("dotSel").value;save();renderAll()};
 $("btnSample").onclick=loadSample;
