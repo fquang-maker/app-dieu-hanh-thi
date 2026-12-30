@@ -53,9 +53,21 @@ header h1{margin:4px 0 2px;font-size:26px}header .sub{opacity:.9;font-size:14px}
 .matrix thead tr.totalrow th.tot-bad{background:#7a1f1a;color:#fff}
 @media(max-width:900px){.matrix thead tr.totalrow th{top:96px}}
 .sksummary{margin:10px 0}
-.sksummary .stats{margin-bottom:8px}
-.skperson{display:flex;flex-wrap:wrap;gap:6px}
-.skperson .chip{font-size:12.5px}
+.skmetrics{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.skmetrics .stat{padding:8px 12px;border-radius:12px}
+.skmetrics .stat b{font-size:20px}
+.skmetrics .stat span{font-size:12.5px}
+.sklayout{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:12px;align-items:start;margin-top:10px}
+.skpersonbox{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;position:sticky;top:64px}
+.skpersonbox h3{margin:0;padding:10px 12px;font-size:14.5px;color:var(--navy);background:var(--chip);border-bottom:1px solid var(--line)}
+.skpersonbox .skscroll{max-height:calc(100vh - 190px);overflow:auto}
+.skpersonbox table{min-width:0;width:100%}
+.skpersonbox th,.skpersonbox td{padding:6px 12px;font-size:13.5px}
+.skpersonbox th:last-child,.skpersonbox td:last-child{text-align:right}
+.skpersonbox td:last-child{font-weight:800;color:var(--navy);white-space:nowrap}
+.skpersonbox tbody tr:nth-child(even) td{background:#f7faff}
+.skpersonbox tfoot td{font-weight:800;color:var(--navy);background:#eef3fa;border-top:2px solid var(--line)}
+@media(max-width:900px){.sklayout{grid-template-columns:1fr}.skpersonbox{position:static}.skpersonbox .skscroll{max-height:300px}.skmetrics{grid-template-columns:repeat(3,1fr)}}
 .matrix tr.totalrow td:first-child{background:var(--navy)}
 .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:4px 0 12px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -460,10 +472,13 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
       </div>
       <div class="msg" id="msgSlotKhoa"></div>
       <div class="sksummary" id="skSummary"></div>
-      <div class="tblwrap" style="margin-top:10px"><table class="sktable">
-        <thead><tr><th style="width:74px">Ca</th><th style="width:118px">Slot được giao</th><th>CBCT đã phân vào slot</th><th style="width:300px">Thêm CBCT của khoa</th></tr></thead>
-        <tbody id="slotKhoaBody"></tbody>
-      </table></div>
+      <div class="sklayout">
+        <div class="tblwrap"><table class="sktable">
+          <thead><tr><th style="width:74px">Ca</th><th style="width:118px">Slot được giao</th><th>CBCT đã phân vào slot</th><th style="width:300px">Thêm CBCT của khoa</th></tr></thead>
+          <tbody id="slotKhoaBody"></tbody>
+        </table></div>
+        <aside class="skpersonbox" id="skPersonBox"></aside>
+      </div>
     </div>
   </section>
 
@@ -1012,6 +1027,7 @@ function loadSample(){
 function renderStats(){
   const ss=seats(),r=state.role;
   let items;
+  $("stats").style.display=r.type==="donvi"?"none":"";
   if(r.type==="donvi"){
     const quota=ss.filter(x=>x.kind==="CBCT"&&state.seatUnit[x.id]===r.unit).length;
     let filled=0;sessions().forEach(sess=>filled+=Math.min(slotList(sess.date,sess.ca,r.unit).length,slotQuota(sess.date,sess.ca,r.unit)));
@@ -1346,13 +1362,16 @@ function renderSlotKhoa(){
      slotList(sess.date,sess.ca,unit).forEach(pid=>{nTot++;perPerson[pid]=(perPerson[pid]||0)+1})});
    const caDu=all.filter(sess=>slotQuota(sess.date,sess.ca,unit)>0&&slotList(sess.date,sess.ca,unit).length>=slotQuota(sess.date,sess.ca,unit)).length;
    const caCo=all.filter(sess=>slotQuota(sess.date,sess.ca,unit)>0).length;
-   const chips=Object.entries(perPerson).sort((a,b)=>b[1]-a[1]||(byId[a[0]]?byId[a[0]].name:"").localeCompare(byId[b[0]]?byId[b[0]].name:"","vi"))
-     .map(([pid,n])=>byId[pid]?'<span class="chip" title="'+esc(byId[pid].name)+'">'+esc(shortName(byId[pid].name))+" · "+n+" buổi</span>":"").join("");
-   $("skSummary").innerHTML='<div class="stats">'+
+   const prows=Object.entries(perPerson).sort((a,b)=>b[1]-a[1]||(byId[a[0]]?byId[a[0]].name:"").localeCompare(byId[b[0]]?byId[b[0]].name:"","vi"))
+     .map(([pid,n])=>byId[pid]?'<tr><td title="'+esc(byId[pid].name)+'">'+esc(shortName(byId[pid].name))+"</td><td>"+n+"</td></tr>":"").join("");
+   $("skSummary").innerHTML='<div class="skmetrics">'+
      [[qTot,"Slot được giao cả đợt"],[nTot,"Đã phân"],[Math.max(0,qTot-nTot),"Còn thiếu"],
       [caDu+"/"+caCo,"Ca đã đủ người"],[Object.keys(perPerson).length,"CBCT đã vào slot"]]
-     .map(i=>'<div class="stat"><b>'+i[0]+'</b><span>'+i[1]+'</span></div>').join("")+"</div>"+
-     (chips?'<div class="skperson">'+chips+"</div>":"");
+     .map(i=>'<div class="stat"><b>'+i[0]+'</b><span>'+i[1]+'</span></div>').join("")+"</div>";
+   $("skPersonBox").innerHTML="<h3>Số buổi của mỗi CBCT</h3>"+(prows
+     ?'<div class="skscroll"><table><thead><tr><th>CBCT</th><th>Số buổi</th></tr></thead><tbody>'+prows+
+       '</tbody><tfoot><tr><td>Tổng</td><td>'+nTot+"</td></tr></tfoot></table></div>"
+     :'<div class="empty">Chưa phân người vào slot.</div>');
   }
   const rows=sessions().filter(sess=>(!fd||sess.date===fd)&&(slotQuota(sess.date,sess.ca,unit)>0||slotList(sess.date,sess.ca,unit).length));
   let lastDate="";
@@ -1502,13 +1521,13 @@ function applyRole(){
   if(r.type==="canhan")$("rolePerson").value=byId[r.personId]?byId[r.personId].name:"";
     const labels={
     khaothi:{lich:"1 · Lịch thi",phanbo:"2 · Phân slot theo ca",phancong:"3 · Xếp phòng · dự trữ · điều hành",hoandoi:"4 · Hoán đổi / nhờ coi",sukien:"5 · Theo dõi · Kỷ luật",tonghop:"6 · Tổng hợp & xuất",canbo:"Cán bộ"},
-    donvi:{slotkhoa:"Phân CBCT vào slot theo ca",tonghop:"Tổng hợp khoa",canbo:"Cán bộ khoa"},
+    donvi:{slotkhoa:"Phân CBCT vào slot theo ca",canbo:"Cán bộ khoa"},
     canhan:{lichcuatoi:"Lịch của tôi",hoandoi:"Nhờ / hoán đổi"}
   }[r.type];
   document.querySelectorAll("#tabs button").forEach(b=>{if(labels[b.dataset.tab])b.textContent=labels[b.dataset.tab]});
   const visible={
     khaothi:["lich","phanbo","phancong","hoandoi","sukien","tonghop","canbo"],
-    donvi:["slotkhoa","tonghop","canbo"],
+    donvi:["slotkhoa","canbo"],
     canhan:["lichcuatoi","hoandoi"]
   }[r.type];
   document.querySelectorAll("#tabs button").forEach(b=>{
