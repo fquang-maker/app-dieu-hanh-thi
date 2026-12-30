@@ -479,6 +479,7 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
       <div class="reqbox" id="skRequests"></div>
       <div class="row" style="margin-bottom:10px">
         <div class="narrow"><button class="btn gold" id="btnSlotAuto">Phân tự động vào slot còn thiếu</button></div>
+        <div class="narrow"><button class="btn" id="btnExportSkUnit">Xuất Excel phân công CBCT của Khoa</button></div>
         <div><label>Lọc theo ngày</label><select id="skDate"><option value="">Tất cả ngày</option></select></div>
       </div>
       <div class="msg" id="msgSlotKhoa"></div>
@@ -2105,6 +2106,25 @@ function exportUnit(){
     {name:"Tổng hợp cá nhân",rows:sumRows,widths:[28,38,16]}]);
   msg("msgTongHop","Đã xuất Excel phân công CBCT của "+UNITS[unit]+" ("+ss.length+" suất, "+Object.keys(per).length+" cán bộ).","ok");
 }
+function exportSkUnit(){
+  const unit=state.role.type==="donvi"?state.role.unit:"KTCT";
+  const rows=[["Đợt thi","Ngày","Ca","Người coi thi","Đơn vị"]];
+  const per={};
+  sessions().forEach(sess=>{
+    slotList(sess.date,sess.ca,unit).forEach(pid=>{const pp=byId[pid];if(!pp)return;
+      rows.push([state.dot,fmtDate(sess.date),"Ca "+sess.ca,pp.name,UNITS[unit]]);
+      per[pid]=(per[pid]||0)+1});
+  });
+  if(rows.length<2){msg("msgSlotKhoa",UNITS[unit]+" chưa phân CBCT nào vào slot trong đợt này.","err");return}
+  const sumRows=[["Họ tên","Đơn vị","Số buổi coi thi"],
+    ...Object.entries(per).map(([pid,n])=>[byId[pid].name,UNITS[unit],n])
+      .sort((a,b)=>b[2]-a[2]||a[0].localeCompare(b[0],"vi")),
+    ["Tổng",UNITS[unit],rows.length-1]];
+  downloadXlsx("phan-cong-cbct-"+unit+".xlsx",[
+    {name:"Phân công CBCT",rows,widths:[34,16,8,28,38]},
+    {name:"Tổng hợp cá nhân",rows:sumRows,widths:[28,38,16]}]);
+  msg("msgSlotKhoa","Đã xuất Excel phân công CBCT của "+UNITS[unit]+" ("+(rows.length-1)+" suất, "+Object.keys(per).length+" cán bộ).","ok");
+}
 function exportSummary(){
   downloadXlsx("tong-hop-coi-thi-thuc-te.xlsx",summarySheets());
   msg("msgTongHop","Đã xuất Excel tổng hợp coi thi thực tế theo đơn vị và cá nhân.","ok");
@@ -2198,6 +2218,7 @@ $("loginCbct1").onclick=()=>login("cbct1");
 $("loginCbct2").onclick=()=>login("cbct2");
 $("btnLogout").onclick=()=>{state.account="";state.roleChosen=false;save();renderLogin();$("roleGate").classList.add("show")};
 $("btnSlotAuto").onclick=slotAutoFill;
+$("btnExportSkUnit").onclick=exportSkUnit;
 $("btnAutoRoom").onclick=autoRoomAssign;
 $("skDate").onchange=renderSlotKhoa;
 $("btnCoverLink").onclick=createCoverLink;
