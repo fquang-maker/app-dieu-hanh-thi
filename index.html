@@ -1027,7 +1027,8 @@ function loadSample(){
 function renderStats(){
   const ss=seats(),r=state.role;
   let items;
-  $("stats").style.display=r.type==="donvi"?"none":"";
+  $("stats").style.display=(r.type==="donvi"||r.type==="canhan")?"none":"";
+  if(r.type==="canhan"){$("stats").innerHTML="";return}
   if(r.type==="donvi"){
     const quota=ss.filter(x=>x.kind==="CBCT"&&state.seatUnit[x.id]===r.unit).length;
     let filled=0;sessions().forEach(sess=>filled+=Math.min(slotList(sess.date,sess.ca,r.unit).length,slotQuota(sess.date,sess.ca,r.unit)));
@@ -1036,14 +1037,6 @@ function renderStats(){
     const nguoiDaVao=new Set(caCoSlot.flatMap(sess=>slotList(sess.date,sess.ca,r.unit))).size;
     items=[[quota,"Slot khoa được giao"],[filled,"Đã phân người vào slot"],[quota-filled,"Slot còn thiếu người"],
       [caCoSlot.length,"Ca thi có slot"],[caDu,"Ca đã đủ người"],[nguoiDaVao,"CBCT của khoa đã vào slot"]];
-  }else if(r.type==="canhan"){
-    const mine=ss.filter(seatAllowed);
-    const pending=sessions().filter(sess=>slotPool(sess.date,sess.ca).includes(r.personId)&&
-      !mine.some(x=>x.date===sess.date&&x.ca===sess.ca)).length;
-    items=[[mine.length+pending,"Buổi coi thi của tôi"],[mine.filter(x=>x.kind==="CBCT").length,"Buổi đã xếp phòng"],
-      [pending,"Buổi chờ xếp phòng"],[mine.filter(x=>x.kind==="Dự trữ").length,"Buổi dự trữ"],
-      [mine.filter(x=>x.kind==="Giám sát").length,"Buổi điều hành"],
-      [new Set(mine.map(x=>x.date)).size,"Ngày có lịch coi"]];
   }else{
     const assigned=ss.filter(x=>state.assign[x.id]).length;
     let inSlot=0;sessions().forEach(sess=>inSlot+=slotPool(sess.date,sess.ca).length);
