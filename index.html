@@ -26,7 +26,7 @@ header h1{margin:4px 0 2px;font-size:26px}header .sub{opacity:.9;font-size:14px}
 .seg button.on small{color:#dbe6f5}
 @media(max-width:640px){.seg{grid-template-columns:1fr}}
 .tblwrap.matrixwrap{overflow:visible}
-.matrix{font-size:12.5px;min-width:0;width:100%;table-layout:fixed}
+.matrix{font-size:12.5px;min-width:0;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0}
 .matrix th,.matrix td{text-align:center;padding:5px 2px;white-space:nowrap;overflow:hidden}
 .matrix th:first-child,.matrix td:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:2;width:148px}
 .matrix th:nth-child(2),.matrix td:nth-child(2){width:42px}
@@ -47,6 +47,15 @@ header h1{margin:4px 0 2px;font-size:26px}header .sub{opacity:.9;font-size:14px}
 .matrix tr.dayrow td{background:#eef3fa;font-weight:800;color:var(--navy)}
 .matrix tr.dayrow td:first-child{background:#eef3fa}
 .matrix tr.totalrow td{background:var(--navy);color:#fff;font-weight:800}
+.matrix thead tr.totalrow th{top:103px;background:var(--navy);color:#fff;font-weight:800;z-index:5}
+.matrix thead tr.totalrow th:first-child{background:var(--navy);z-index:6;text-align:left}
+.matrix thead tr.totalrow th.tot-ok{background:#14804a;color:#fff}
+.matrix thead tr.totalrow th.tot-bad{background:#7a1f1a;color:#fff}
+@media(max-width:900px){.matrix thead tr.totalrow th{top:96px}}
+.sksummary{margin:10px 0}
+.sksummary .stats{margin-bottom:8px}
+.skperson{display:flex;flex-wrap:wrap;gap:6px}
+.skperson .chip{font-size:12.5px}
 .matrix tr.totalrow td:first-child{background:var(--navy)}
 .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:4px 0 12px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -347,7 +356,6 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
     <button data-tab="phancong">3 · Xếp phòng · dự trữ · điều hành</button>
     <button data-tab="slotkhoa" style="display:none">Phân CBCT vào slot theo ca</button>
     <button data-tab="lichcuatoi" style="display:none">Lịch của tôi</button>
-    <button data-tab="lichchung" style="display:none">Lịch thi chung</button>
     <button data-tab="hoandoi">4 · Hoán đổi / nhờ coi</button>
     <button data-tab="sukien">5 · Theo dõi · Kỷ luật</button>
     <button data-tab="tonghop">6 · Tổng hợp &amp; xuất</button>
@@ -390,14 +398,6 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
       </div>
     </div>
 
-    <div class="card">
-      <h2>Slot coi thi đã tạo</h2>
-      <p class="hint" id="slotSummary"></p>
-      <div class="tblwrap"><table>
-        <thead><tr><th>Ngày</th><th>Ca</th><th>Phòng thi · Môn</th><th>SV</th><th>Suất coi thi (slot)</th><th></th></tr></thead>
-        <tbody id="examBody"></tbody>
-      </table></div>
-    </div>
   </section>
 
   <!-- 2 PHAN BO -->
@@ -459,8 +459,9 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
         <div><label>Lọc theo ngày</label><select id="skDate"><option value="">Tất cả ngày</option></select></div>
       </div>
       <div class="msg" id="msgSlotKhoa"></div>
+      <div class="sksummary" id="skSummary"></div>
       <div class="tblwrap" style="margin-top:10px"><table class="sktable">
-        <thead><tr><th style="width:74px">Ca</th><th style="width:118px">Slot được giao</th><th>CBCT đã phân vào slot</th><th style="width:340px">Thêm CBCT của khoa</th></tr></thead>
+        <thead><tr><th style="width:74px">Ca</th><th style="width:118px">Slot được giao</th><th>CBCT đã phân vào slot</th><th style="width:300px">Thêm CBCT của khoa</th></tr></thead>
         <tbody id="slotKhoaBody"></tbody>
       </table></div>
     </div>
@@ -492,21 +493,6 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
           <div class="narrow"><button class="btn" id="btnCopyCover">Copy link</button></div>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- LICH THI CHUNG -->
-  <section class="tab" id="tab-lichchung">
-    <div class="card">
-      <h2>Lịch thi chung</h2>
-      <div class="row">
-        <div><label>Lọc theo ngày</label><select id="gDate"><option value="">Tất cả ngày</option></select></div>
-        <div class="wide"><label>Tìm môn thi / phòng</label><input id="gText" placeholder="Gõ để lọc…"></div>
-      </div>
-      <div class="tblwrap" style="margin-top:12px"><table>
-        <thead><tr><th>Ngày</th><th>Ca</th><th>Phòng thi · Môn</th><th>Số SV</th><th>Hình thức · Khóa</th></tr></thead>
-        <tbody id="generalBody"></tbody>
-      </table></div>
     </div>
   </section>
 
@@ -590,12 +576,12 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
       <div class="row">
         <div class="wide"><label>Chọn ca thi để xuất danh sách</label><select id="expSession"></select></div>
         <div class="narrow"><button class="btn gold" id="btnPrintSession">Xem trước / in danh sách ca</button></div>
-        <div class="narrow"><button class="btn ghost" id="btnExportSession">Xuất CSV danh sách ca</button></div>
+        <div class="narrow"><button class="btn ghost" id="btnExportSession">Xuất Excel danh sách ca</button></div>
       </div>
       <div class="row" style="margin-top:10px">
         <div class="narrow"><button class="btn" id="btnPrint">Xem trước / in toàn đợt</button></div>
-        <div class="narrow"><button class="btn ghost" id="btnExportTrack">Xuất CSV theo dõi đợt</button></div>
-        <div class="narrow"><button class="btn ghost" id="btnExportSummary">Xuất CSV tổng hợp đợt</button></div>
+        <div class="narrow"><button class="btn ghost" id="btnExportTrack">Xuất Excel toàn bộ đợt</button></div>
+        <div class="narrow"><button class="btn ghost" id="btnExportSummary">Xuất Excel tổng hợp đợt</button></div>
       </div>
       <div class="msg" id="msgTongHop"></div>
     </div>
@@ -646,7 +632,7 @@ input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0;p
   <div style="width:100%;max-width:900px">
     <div class="preview-tools noprint">
       <button class="btn gold" id="btnDoPrint">In ngay</button>
-      <button class="btn ghost" id="btnPreviewCsv">Xuất CSV theo dõi</button>
+      <button class="btn ghost" id="btnPreviewCsv">Xuất Excel</button>
       <button class="btn ghost" id="btnPreviewClose">Đóng xem trước</button>
     </div>
     <div class="msg" id="msgPreview" style="max-width:820px;margin:0 auto 12px"></div>
@@ -1065,17 +1051,7 @@ function renderDot(){
   $("dotSel").innerHTML=ds.length?ds.map(d=>'<option '+(d===state.dot?"selected":"")+'>'+esc(d)+'</option>').join(""):'<option value="">(chưa có đợt thi — import hoặc nạp mẫu)</option>';
 }
 function renderExams(){
-  const ex=curExams(),ss=seats();
-  $("slotSummary").textContent=ex.length?(ex.length+" phòng thi · "+sessions().length+" ca · "+ss.length+" suất"):"Chưa có lịch thi.";
-  $("examBody").innerHTML=ex.length?ex.map(e=>{
-    const chips=[];for(let i=1;i<=e.need;i++){const pid=state.assign[e.id+"|"+i];chips.push('<span class="chip '+(pid?"ok":"warn")+'">CBCT '+i+(pid?": "+esc(byId[pid].name):": chưa phân")+'</span>')}
-    return "<tr><td>"+fmtDate(e.date)+"</td><td><span class='chip gold'>Ca "+e.ca+"</span><br><small>"+esc(state.caTimes[e.ca-1])+"</small></td><td>"+roomCell(e.subject,e.room,e.note)+"</td><td>"+(e.students||"—")+"</td><td>"+chips.join("")+"</td><td><button class='btn small danger' data-del-exam='"+e.id+"'>Xóa</button></td></tr>";
-  }).join(""):'<tr><td colspan="6" class="empty">Chưa có phòng thi nào. Import lịch thi hoặc bấm “Nạp dữ liệu mẫu”.</td></tr>';
-  document.querySelectorAll("[data-del-exam]").forEach(b=>b.onclick=()=>{
-    state.exams=state.exams.filter(e=>e.id!==b.dataset.delExam);
-    Object.keys(state.assign).forEach(k=>{if(k.startsWith(b.dataset.delExam+"|")){delete state.assign[k];delete state.seatUnit[k]}});
-    save();renderAll();
-  });
+  const ex=curExams();
   const dates=[...new Set(ex.map(e=>e.date))],fDateV=$("fDate").value;
   $("fDate").innerHTML='<option value="">Tất cả ngày</option>'+dates.map(d=>'<option value="'+d+'">'+fmtDate(d)+'</option>').join("");
   if(dates.includes(fDateV))$("fDate").value=fDateV;
@@ -1094,8 +1070,6 @@ function renderQuota(){
   ].map(i=>'<div class="stat"><b>'+i[0]+'</b><span>'+i[1]+'</span></div>').join("");
   const units=Object.keys(UNITS).filter(u=>u!=="BGH");
   const short={KT:"Khảo thí","KT-BĐCLGD":"Khảo thí","ĐT&HTNH":"ĐT&HTNH","KHCN&HTQT":"KHCN&HTQT"};
-  $("matrixHead").innerHTML="<tr><th>Ngày · Ca thi</th><th>Phòng</th><th>Cần</th>"+
-    units.map(u=>'<th title="'+esc(UNITS[u])+'">'+esc(short[u]||u)+"</th>").join("")+"<th>Tổng đã phân</th></tr>";
   const dates=[...new Set(curExams().map(e=>e.date))].sort();
   const unitTotal={},unitFilled={};units.forEach(u=>{unitTotal[u]=0;unitFilled[u]=0});
   let html="";
@@ -1127,8 +1101,11 @@ function renderQuota(){
     });
   });
   const grandTot=units.reduce((a,u)=>a+unitTotal[u],0);
-  html+='<tr class="totalrow"><td>Tổng đợt</td><td>'+curExams().length+"</td><td>"+ss.length+"</td>"+
-    units.map(u=>"<td>"+unitTotal[u]+"</td>").join("")+'<td class="'+(grandTot===ss.length?"tot-ok":"tot-bad")+'">'+grandTot+"/"+ss.length+"</td></tr>";
+  $("matrixHead").innerHTML="<tr><th>Ngày · Ca thi</th><th>Phòng</th><th>Cần</th>"+
+    units.map(u=>'<th title="'+esc(UNITS[u])+'">'+esc(short[u]||u)+"</th>").join("")+"<th>Tổng đã phân</th></tr>"+
+    '<tr class="totalrow"><th>Tổng đợt</th><th>'+curExams().length+"</th><th>"+ss.length+"</th>"+
+    units.map(u=>'<th data-unit-total="'+u+'">'+unitTotal[u]+"</th>").join("")+
+    '<th data-grand-total data-need="'+ss.length+'" class="'+(grandTot===ss.length?"tot-ok":"tot-bad")+'">'+grandTot+"/"+ss.length+"</th></tr>";
   $("matrixBody").innerHTML=html||'<tr><td class="empty">Chưa có lịch thi.</td></tr>';
   document.querySelectorAll("[data-alloc]").forEach(inp=>{
     inp.oninput=()=>{
@@ -1143,6 +1120,12 @@ function renderQuota(){
       if(dayCell){let dtot=0;document.querySelectorAll('[data-row-total^="'+date+'|"]').forEach(x=>dtot+=parseInt(x.textContent,10)||0);
         const dneed=+dayCell.dataset.need;dayCell.textContent=dtot+"/"+dneed;
         dayCell.className=dtot===dneed?"tot-ok":"tot-bad"}
+      const unit=inp.dataset.alloc.split("|")[2];
+      const uCell=document.querySelector('[data-unit-total="'+unit+'"]');
+      if(uCell){let utot=0;document.querySelectorAll('[data-alloc$="|'+unit+'"]').forEach(x=>utot+=Math.max(0,parseInt(x.value,10)||0));uCell.textContent=utot}
+      const gCell=document.querySelector('[data-grand-total]');
+      if(gCell){let gtot=0;document.querySelectorAll('[data-unit-total]').forEach(x=>gtot+=parseInt(x.textContent,10)||0);
+        const gneed=+gCell.dataset.need;gCell.textContent=gtot+"/"+gneed;gCell.className=gtot===gneed?"tot-ok":"tot-bad"}
     };
     inp.onchange=()=>{
     const [date,ca,unit]=inp.dataset.alloc.split("|");
@@ -1337,7 +1320,7 @@ function fillUnitSelects(){
   $("roleUnit").innerHTML=Object.keys(UNITS).filter(u=>u!=="BGH").map(u=>'<option value="'+u+'">'+esc(UNITS[u])+'</option>').join("");
   $("rolePersonList").innerHTML=pool().map(pp=>'<option value="'+esc(pp.name)+'">'+esc(UNITS[pp.unit])+'</option>').join("");
 }
-function renderAll(){ensureSeatUnits();ensureSlotPersons();renderDot();renderCa();renderStats();renderExams();renderQuota();renderAssign();renderSlotKhoa();renderMy();renderGeneral();renderSwaps();renderSummary();renderIncidents();renderStaff();renderLogin();applyRole()}
+function renderAll(){ensureSeatUnits();ensureSlotPersons();renderDot();renderCa();renderStats();renderExams();renderQuota();renderAssign();renderSlotKhoa();renderMy();renderSwaps();renderSummary();renderIncidents();renderStaff();renderLogin();applyRole()}
 
 /* ---------- buoc 2: thu ky khoa phan CBCT vao slot theo ca ---------- */
 function personBusyInSession(pid,date,ca,ignoreSeatId){
@@ -1358,6 +1341,19 @@ function renderSlotKhoa(){
   $("skDate").innerHTML='<option value="">Tất cả ngày</option>'+dates.map(d=>'<option value="'+d+'">'+fmtDate(d)+'</option>').join("");
   if(dates.includes(cur))$("skDate").value=cur;
   const fd=$("skDate").value;
+  {const all=sessions();let qTot=0,nTot=0;const perPerson={};
+   all.forEach(sess=>{qTot+=slotQuota(sess.date,sess.ca,unit);
+     slotList(sess.date,sess.ca,unit).forEach(pid=>{nTot++;perPerson[pid]=(perPerson[pid]||0)+1})});
+   const caDu=all.filter(sess=>slotQuota(sess.date,sess.ca,unit)>0&&slotList(sess.date,sess.ca,unit).length>=slotQuota(sess.date,sess.ca,unit)).length;
+   const caCo=all.filter(sess=>slotQuota(sess.date,sess.ca,unit)>0).length;
+   const chips=Object.entries(perPerson).sort((a,b)=>b[1]-a[1]||(byId[a[0]]?byId[a[0]].name:"").localeCompare(byId[b[0]]?byId[b[0]].name:"","vi"))
+     .map(([pid,n])=>byId[pid]?'<span class="chip" title="'+esc(byId[pid].name)+'">'+esc(shortName(byId[pid].name))+" · "+n+" buổi</span>":"").join("");
+   $("skSummary").innerHTML='<div class="stats">'+
+     [[qTot,"Slot được giao cả đợt"],[nTot,"Đã phân"],[Math.max(0,qTot-nTot),"Còn thiếu"],
+      [caDu+"/"+caCo,"Ca đã đủ người"],[Object.keys(perPerson).length,"CBCT đã vào slot"]]
+     .map(i=>'<div class="stat"><b>'+i[0]+'</b><span>'+i[1]+'</span></div>').join("")+"</div>"+
+     (chips?'<div class="skperson">'+chips+"</div>":"");
+  }
   const rows=sessions().filter(sess=>(!fd||sess.date===fd)&&(slotQuota(sess.date,sess.ca,unit)>0||slotList(sess.date,sess.ca,unit).length));
   let lastDate="";
   $("slotKhoaBody").innerHTML=rows.length?rows.map(sess=>{
@@ -1484,17 +1480,6 @@ function renderMy(){
   }).join(""):'<tr><td colspan="6" class="empty">'+(person?"Anh/chị chưa được phân công buổi nào trong đợt này.":"Chưa chọn họ tên.")+"</td></tr>";
 
 }
-function renderGeneral(){
-  const dates=[...new Set(curExams().map(e=>e.date))].sort(),cur=$("gDate").value;
-  $("gDate").innerHTML='<option value="">Tất cả ngày</option>'+dates.map(d=>'<option value="'+d+'">'+fmtDate(d)+'</option>').join("");
-  if(dates.includes(cur))$("gDate").value=cur;
-  const fd=$("gDate").value,ft=norm($("gText").value);
-  const rows=curExams().filter(e=>(!fd||e.date===fd)&&(!ft||norm(e.subject+" "+e.room).includes(ft)));
-  $("generalBody").innerHTML=rows.length?rows.map(e=>
-    "<tr><td>"+fmtDate(e.date)+"</td><td><span class='chip gold'>Ca "+e.ca+"</span><br><small>"+esc(state.caTimes[e.ca-1])+"</small></td>"+
-    "<td>"+roomCell(e.subject,e.room)+"</td><td>"+(e.students||"—")+"</td><td>"+esc(e.note||"—")+"</td></tr>").join("")
-    :'<tr><td colspan="5" class="empty">Không có lịch thi khớp bộ lọc.</td></tr>';
-}
 function showTab(name){
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x.dataset.tab===name));
   document.querySelectorAll("section.tab").forEach(x=>x.classList.toggle("on",x.id==="tab-"+name));
@@ -1518,13 +1503,13 @@ function applyRole(){
     const labels={
     khaothi:{lich:"1 · Lịch thi",phanbo:"2 · Phân slot theo ca",phancong:"3 · Xếp phòng · dự trữ · điều hành",hoandoi:"4 · Hoán đổi / nhờ coi",sukien:"5 · Theo dõi · Kỷ luật",tonghop:"6 · Tổng hợp & xuất",canbo:"Cán bộ"},
     donvi:{slotkhoa:"Phân CBCT vào slot theo ca",tonghop:"Tổng hợp khoa",canbo:"Cán bộ khoa"},
-    canhan:{lichcuatoi:"Lịch của tôi",lichchung:"Lịch thi chung",hoandoi:"Nhờ / hoán đổi"}
+    canhan:{lichcuatoi:"Lịch của tôi",hoandoi:"Nhờ / hoán đổi"}
   }[r.type];
   document.querySelectorAll("#tabs button").forEach(b=>{if(labels[b.dataset.tab])b.textContent=labels[b.dataset.tab]});
   const visible={
     khaothi:["lich","phanbo","phancong","hoandoi","sukien","tonghop","canbo"],
     donvi:["slotkhoa","tonghop","canbo"],
-    canhan:["lichcuatoi","lichchung","hoandoi"]
+    canhan:["lichcuatoi","hoandoi"]
   }[r.type];
   document.querySelectorAll("#tabs button").forEach(b=>{
     b.style.display=visible.includes(b.dataset.tab)?"":"none";
@@ -1840,27 +1825,96 @@ function download(name,text){
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
 function csvCell(v){v=String(v??"");return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+
+/* ---------- xlsx writer (zip STORE + inline strings, khong thu vien) ---------- */
+const CRC_TABLE=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(bytes){let c=0xFFFFFFFF;for(let i=0;i<bytes.length;i++)c=CRC_TABLE[(c^bytes[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zipStore(files){
+  const enc=new TextEncoder();let offset=0;const chunks=[],central=[];
+  files.forEach(f=>{const name=enc.encode(f.name),data=typeof f.data==="string"?enc.encode(f.data):f.data,crc=crc32(data);
+    const head=new DataView(new ArrayBuffer(30));
+    head.setUint32(0,0x04034b50,true);head.setUint16(4,20,true);head.setUint16(6,0x0800,true);
+    head.setUint32(14,crc,true);head.setUint32(18,data.length,true);head.setUint32(22,data.length,true);
+    head.setUint16(26,name.length,true);
+    chunks.push(new Uint8Array(head.buffer),name,data);
+    const cen=new DataView(new ArrayBuffer(46));
+    cen.setUint32(0,0x02014b50,true);cen.setUint16(4,20,true);cen.setUint16(6,20,true);cen.setUint16(8,0x0800,true);
+    cen.setUint32(16,crc,true);cen.setUint32(20,data.length,true);cen.setUint32(24,data.length,true);
+    cen.setUint16(28,name.length,true);cen.setUint32(42,offset,true);
+    central.push(new Uint8Array(cen.buffer),name);
+    offset+=30+name.length+data.length;});
+  const cenSize=central.reduce((a,c)=>a+c.length,0);
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);
+  end.setUint32(12,cenSize,true);end.setUint32(16,offset,true);
+  return new Blob([...chunks,...central,new Uint8Array(end.buffer)],
+    {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+function xmlEsc(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function colName(i){let n="";i++;while(i>0){const m=(i-1)%26;n=String.fromCharCode(65+m)+n;i=(i-m-1)/26}return n}
+function sheetXml(rows,widths){
+  const cols=(widths||[]).map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join("");
+  const body=rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((v,ci)=>{
+    const ref=colName(ci)+(ri+1);
+    if(typeof v==="number")return '<c r="'+ref+'"><v>'+v+"</v></c>";
+    return '<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xmlEsc(v)+"</t></is></c>";
+  }).join("")+"</row>").join("");
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+    (cols?"<cols>"+cols+"</cols>":"")+"<sheetData>"+body+"</sheetData></worksheet>";
+}
+function downloadXlsx(name,sheets){
+  const files=[
+    {name:"[Content_Types].xml",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+
+      sheets.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join("")+"</Types>"},
+    {name:"_rels/.rels",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name:"xl/workbook.xml",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+
+      sheets.map((sh,i)=>'<sheet name="'+xmlEsc(sh.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+"</sheets></workbook>"},
+    {name:"xl/_rels/workbook.xml.rels",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+      sheets.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")+"</Relationships>"},
+    ...sheets.map((sh,i)=>({name:"xl/worksheets/sheet"+(i+1)+".xml",data:sheetXml(sh.rows,sh.widths)}))
+  ];
+  const a=document.createElement("a");a.href=URL.createObjectURL(zipStore(files));a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function assignRows(scope){
+  const ss=seats().filter(x=>!scope||(x.date===scope.date&&x.ca===scope.ca));
+  const rows=[["Đợt thi","Ngày","Ca","Khung giờ","Phòng thi","Môn thi","Suất","Người coi thi","Đơn vị","Thực tế","Kỷ luật","Ghi chú"]];
+  ss.forEach(s=>{const p=byId[state.assign[s.id]];
+    rows.push([state.dot,fmtDate(s.date),"Ca "+s.ca,state.caTimes[s.ca-1],s.room,s.subject,s.label,
+      p?p.name:"Chưa phân",p?UNITS[p.unit]:"",state.actual[s.id]||"Chưa ghi nhận",
+      state.discipline[s.id]||"Không",state.notes[s.id]||""])});
+  return rows;
+}
+function summarySheets(){
+  const {byUnit,persons,issues}=summaryData();
+  const unitRows=[["Đơn vị","Suất phân công","Có mặt","Đi trễ","Vắng","Thay người","Kỷ luật","Chưa ghi nhận","Nhờ/hoán đổi đã chuyển đổi"]];
+  Object.keys(UNITS).filter(u=>u!=="BGH").forEach(u=>{const r=byUnit[u];
+    unitRows.push([UNITS[u],r.total,r["Có mặt"],r["Đi trễ"],r["Vắng"],r["Thay người"],r.discipline,r["Chưa ghi nhận"],r.swap])});
+  const personRows=[["Họ tên","Đơn vị","Suất phân công","Có mặt","Đi trễ","Vắng","Thay người","Kỷ luật","Chưa ghi nhận"]];
+  persons.forEach(x=>personRows.push([x.p.name,UNITS[x.p.unit],x.total,x["Có mặt"],x["Đi trễ"],x["Vắng"],x["Thay người"],x.discipline,x["Chưa ghi nhận"]]));
+  const issueRows=[["Ngày","Ca","Họ tên","Đơn vị","Phòng thi","Môn thi","Suất","Tình trạng","Kỷ luật","Ghi chú"]];
+  issues.forEach(i=>issueRows.push([fmtDate(i.seat.date),"Ca "+i.seat.ca,i.person.name,UNITS[i.person.unit],i.seat.room,i.seat.subject,i.seat.label,i.actual,i.discipline,i.note]));
+  return [
+    {name:"Tổng hợp đơn vị",rows:unitRows,widths:[38,14,10,10,10,12,10,14,24]},
+    {name:"Tổng hợp cá nhân",rows:personRows,widths:[28,38,14,10,10,10,12,10,14]},
+    {name:"Vắng trễ kỷ luật",rows:issueRows,widths:[14,8,28,34,12,30,12,14,16,30]}
+  ];
+}
 let previewScope=null;
 function exportTrack(scope){
   const ss=seats().filter(x=>!scope||(x.date===scope.date&&x.ca===scope.ca));
   if(!ss.length){msg("msgTongHop","Chưa có lịch thi để xuất.","err");return}
-  const lines=[["Đợt thi","Ngày","Ca","Khung giờ","Môn thi","Phòng thi","Suất","Người coi thi","Đơn vị","Thực tế","Kỷ luật","Ghi chú"].join(";")];
-  ss.forEach(s=>{const p=byId[state.assign[s.id]];
-    lines.push([state.dot,fmtDate(s.date),"Ca "+s.ca,state.caTimes[s.ca-1],s.subject,s.room,s.label,p?p.name:"Chưa phân",p?UNITS[p.unit]:"",state.actual[s.id]||"Chưa ghi nhận",state.discipline[s.id]||"Không",state.notes[s.id]||""].map(csvCell).join(";"))});
-  download(scope?"danh-sach-coi-thi-"+scope.date+"-ca"+scope.ca+".csv":"theo-doi-coi-thi.csv",lines.join("\r\n"));
-  msg("msgTongHop",scope?"Đã xuất danh sách phân công "+fmtDate(scope.date)+" Ca "+scope.ca+" ("+ss.length+" suất).":"Đã xuất bảng theo dõi coi thi của đợt “"+state.dot+"” ("+ss.length+" suất).","ok");
+  const sheets=[{name:"Phân công coi thi",rows:assignRows(scope),
+    widths:[34,14,8,14,12,30,14,28,34,14,14,24]}];
+  if(!scope)sheets.push(...summarySheets());
+  downloadXlsx(scope?"danh-sach-coi-thi-"+scope.date+"-ca"+scope.ca+".xlsx":"dieu-hanh-thi-toan-dot.xlsx",sheets);
+  msg("msgTongHop",scope?"Đã xuất Excel danh sách phân công "+fmtDate(scope.date)+" Ca "+scope.ca+" ("+ss.length+" suất)."
+    :"Đã xuất Excel toàn bộ đợt “"+state.dot+"” ("+ss.length+" suất, gồm phân công, tổng hợp đơn vị, cá nhân, vắng/trễ/kỷ luật).","ok");
 }
 function exportSummary(){
-  const {byUnit,persons,issues}=summaryData();
-  const lines=[["TỔNG HỢP THEO ĐƠN VỊ"].join(";"),["Đơn vị","Suất phân công","Có mặt","Đi trễ","Vắng","Thay người","Kỷ luật","Chưa ghi nhận","Nhờ/hoán đổi đã duyệt"].join(";")];
-  Object.keys(UNITS).filter(u=>u!=="BGH").forEach(u=>{const r=byUnit[u];lines.push([UNITS[u],r.total,r["Có mặt"],r["Đi trễ"],r["Vắng"],r["Thay người"],r.discipline,r["Chưa ghi nhận"],r.swap].map(csvCell).join(";"))});
-  lines.push("",["TỔNG HỢP THEO CÁ NHÂN"].join(";"),["Họ tên","Đơn vị","Suất phân công","Có mặt","Đi trễ","Vắng","Thay người","Kỷ luật","Chưa ghi nhận"].join(";"));
-  persons.forEach(x=>lines.push([x.p.name,UNITS[x.p.unit],x.total,x["Có mặt"],x["Đi trễ"],x["Vắng"],x["Thay người"],x.discipline,x["Chưa ghi nhận"]].map(csvCell).join(";")));
-  lines.push("",["DANH SÁCH VẮNG, ĐI TRỄ, KỶ LUẬT COI THI"].join(";"),
-    ["Ngày","Ca","Họ tên","Đơn vị","Môn thi","Phòng thi","Suất","Tình trạng","Kỷ luật","Ghi chú"].join(";"));
-  issues.forEach(i=>lines.push([fmtDate(i.seat.date),"Ca "+i.seat.ca,i.person.name,UNITS[i.person.unit],i.seat.subject,i.seat.room,i.seat.label,i.actual,i.discipline,i.note].map(csvCell).join(";")));
-  download("tong-hop-coi-thi-thuc-te.csv",lines.join("\r\n"));
-  msg("msgTongHop","Đã xuất tổng hợp coi thi thực tế theo đơn vị và cá nhân.","ok");
+  downloadXlsx("tong-hop-coi-thi-thuc-te.xlsx",summarySheets());
+  msg("msgTongHop","Đã xuất Excel tổng hợp coi thi thực tế theo đơn vị và cá nhân.","ok");
 }
 function buildPrintSheet(scope){
   const ss=seats().filter(x=>!scope||(x.date===scope.date&&x.ca===scope.ca));
@@ -1963,7 +2017,6 @@ $("rolePerson").onchange=()=>{
   const person=pool().find(pp=>norm(pp.name)===norm($("rolePerson").value));
   state.role.personId=person?person.id:"";save();renderAll();
 };
-$("gDate").onchange=renderGeneral;$("gText").oninput=renderGeneral;
 ["fDate","fCa","fUnit"].forEach(id=>$(id).onchange=renderAssign);
 $("fText").oninput=renderAssign;$("fUnassigned").onchange=renderAssign;$("fIssue").onchange=renderAssign;
 $("sumText").oninput=renderSummary;
